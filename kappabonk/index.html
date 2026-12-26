@@ -1164,6 +1164,842 @@ kbd{font-family:var(--font-ui);font-weight:700;font-size:11px;letter-spacing:.03
              → enemies → player → ui → game loop
    ========================================================================== */
 
+/* ============================== i18n CORE ============================== */
+const STORE_PREFIX = 'kappabonk_';
+const LEGACY_PREFIX = 'grimbonk_';
+function storedWithLegacy(key) {
+  try {
+    const v = localStorage.getItem(key);
+    if (v !== null) return v;
+    if (typeof key === 'string' && key.startsWith(STORE_PREFIX)) {
+      return localStorage.getItem(LEGACY_PREFIX + key.slice(STORE_PREFIX.length));
+    }
+  } catch (e) { /* storage blocked */ }
+  return null;
+}
+const I18N = {
+  'app.title': ['KAPPABONK — Roguelike Survivor', 'KAPPABONK — Roguelike Hayatta Kalma'],
+  'boot.threeTitle': ['COULD NOT LOAD THREE.JS', 'THREE.JS YÜKLENEMEDİ'],
+  'boot.threeBody': ['This game pulls three.js from a CDN.<br>Check your internet connection and refresh.', 'Bu oyun three.js’i bir CDN’den çeker.<br>İnternet bağlantını kontrol et ve sayfayı yenile.'],
+  'common.on': ['ON', 'AÇIK'],
+  'common.off': ['OFF', 'KAPALI'],
+  'hud.lv': ['LV {n}', 'SV {n}'],
+  'hud.wave': ['WAVE <b>{n}</b>', 'DALGA <b>{n}</b>'],
+  'hp.damaged': ['DAMAGED ONLY', 'SADECE HASARLI'],
+  'hp.all': ['ALL', 'TÜMÜ'],
+  'hp.off': ['OFF', 'KAPALI'],
+  'hp.title': ['Enemy HP bars: {label} (H)', 'Düşman HP barları: {label} (H)'],
+  'hint.auto': ['AUTO-HIDE 10s', '10sn SONRA OTOMATİK GİZLE'],
+  'hint.on': ['ALWAYS ON', 'HER ZAMAN AÇIK'],
+  'hint.off': ['OFF', 'KAPALI'],
+  'hint.base': ['WASD MOVE • SPACE JUMP • SHIFT DASH • TAB STATS • H HP BARS • I LOADOUT • N MINIMAP • ESC PAUSE • HOLD NEAR SHRINES FOR BOONS • PRESS E AT CHESTS', 'WASD HAREKET • SPACE ZIPLA • SHIFT ATIL • TAB İSTATİSTİK • H HP BARLARI • I EKİPMAN • N MİNİHARİTA • ESC DURAKLAT • NİMET İÇİN TAPINAK YAKININDA BEKLE • SANDIKLARDA E’YE BAS'],
+  'hint.pyre': ['RNG BLESSING: LUCK PER LEVEL — RARER BOON OFFERS', 'RNG KUTSAMASI: SEVİYE BAŞINA ŞANS — DAHA NADİR NİMET TEKLİFLERİ'],
+  'hint.bastion': ['REINFORCED: +1% ARMOR PER LEVEL', 'TAKVİYELİ: SEVİYE BAŞINA +%1 ZIRH'],
+  'hint.gale': ['SPEED DEMON: BONUS MOVE SPEED FUELS DAMAGE — A HIT HALVES IT', 'HIZ ŞEYTANI: BONUS HAREKET HIZI HASARI BESLER — DARBE ONU YARIYA İNDİRİR'],
+  'hint.titan': ['FLEX [E]: TIME IT TO BLOCK — STUNS FOES AND STACKS PERMANENT DAMAGE', 'ESNEKLİK [E]: ENGELLEMEK İÇİN ZAMANLA — DÜŞMANLARI SERSEMLETİR VE KALICI HASAR YIĞAR'],
+  'hint.brute': ['WARRIOR: +1.5% DAMAGE PER LEVEL', 'SAVAŞÇI: SEVİYE BAŞINA +%1,5 HASAR'],
+  'hint.marksman': ['CRIT HAPPENS: +1% CRIT CHANCE PER LEVEL', 'KRİTİK OLUR: SEVİYE BAŞINA +%1 KRİTİK ŞANSI'],
+  'hint.aegis': ['LOCKDOWN: THORNS STACK — LOW HP AND NO SHIELD BOOST DAMAGE', 'KİLİT ALTINA: DİKENLER YIĞILIR — DÜŞÜK HP VE KALKANSIZ GÜÇLENDİRME'],
+  'hint.archer': ['STONKS: DAMAGE SCALES WITH HELD GOLD', 'STONKS: HASAR TUTULAN ALTINLA ÖLÇEKLENİR'],
+  'hint.crag': ['MONKE GRIP: PUSH INTO THE RIM AND HOLD SPACE TO CLIMB — SPACE KICKS OFF', 'MAYMUN TUTUŞU: KENARA İT VE TIRMANMAK İÇİN SPACE’İ BASILI TUT — SPACE İTİP BIRAKIR'],
+  'hint.volt': ['SHOCKING: MOVING CHARGES A STUNNING SHOCK THAT REFILLS YOUR SHIELD — NO FALL DAMAGE', 'ŞOK EDİCİ: HAREKET ETMEK KALKANINI DOLDURAN SERSEMLETİCİ BİR ŞOK YÜKLER — DÜŞME HASARI YOK'],
+  'hint.ash': ['BULLSEYE: PERIODIC MARKS — CRITS DETONATE THEM — +1% CRIT DAMAGE PER LEVEL', 'TAM İSABET: DÜZENLİ İŞARETLER — KRİTİKLER ONLARI PATLATIR — SEVİYE BAŞINA +%1 KRİTİK HASARI'],
+  'hint.zephyr': ['FLOAT: DOUBLE JUMP — HOLD SPACE TO GLIDE — BONUS MID-AIR DAMAGE', 'SÜZÜLME: ÇİFT ZIPLAMA — SÜZÜLMEK İÇİN SPACE’İ BASILI TUT — HAVADA BONUS HASAR'],
+  'hint.glacier': ['ENDURING: ATTACK SIZE PER LEVEL — BONUS DAMAGE PER FROZEN FOE', 'DAYANIKLI: SEVİYE BAŞINA SALDIRI BOYUTU — DONMUŞ DÜŞMAN BAŞINA BONUS HASAR'],
+  'hint.blight': ['PLAGUE: POISON STACKS — POISONED DEATHS BURST AND SPREAD IT', 'VEBA: ZEHİR YIĞILIR — ZEHİRLENEN ÖLÜMLER PATLAYIP ZEHRİ YAYAR'],
+  'hint.phantom': ['SHADOW STEP: EVASION PER LEVEL — A DODGE CAN EXECUTE THE ATTACKER', 'GÖLGE ADIMI: SEVİYE BAŞINA KAÇINMA — KAÇINMA SALDIRGANI İNFAZ EDEBİLİR'],
+  'hint.crimson': ['VAMPIRISM: LIFESTEAL PER LEVEL — HITS HEAL YOU', 'VAMPİRLİK: SEVİYE BAŞINA CAN EMİŞİ — VURUŞLAR SENİ İYİLEŞTİRİR'],
+  'hint.void': ['QUANTUM XP THEORY: XP GAIN PER LEVEL — NO FALL DAMAGE', 'KUANTUM XP TEORİSİ: SEVİYE BAŞINA XP KAZANCI — DÜŞME HASARI YOK'],
+  'hint.dread': ['CURSE: DIFFICULTY PER LEVEL — HARDER FOES, RICHER REWARDS', 'LANET: SEVİYE BAŞINA ZORLUK — DAHA ZOR DÜŞMANLAR, DAHA ZENGİN ÖDÜLLER'],
+  'hint.jester': ['GAMBA: ROLLS A DIE EVERY LEVEL UP FOR RANDOM STAT SHIFTS', 'GAMBA: HER SEVİYE ATLAMADA RASTGELE İSTATİSTİK KAYMASI İÇİN ZAR ATAR'],
+  'hint.harvester': ['HOARDER: BONUS SUPPLY CACHE EVERY 60s (UP TO 120s) — SLIGHT GLIDE', 'İSTİFÇİ: HER 60sn’DE BONUS İKMAL SANDIĞI (120sn’YE KADAR) — HAFİF SÜZÜLME'],
+  'hint.duelist': ['FLOW STATE: +1% ATTACK SPEED PER LEVEL', 'AKIŞ HALİ: SEVİYE BAŞINA +%1 SALDIRI HIZI'],
+  'loadout.badge': ['W:{w} T:{t} I:{i}', 'S:{w} T:{t} E:{i}'],
+  'slot.paused': [' — PAUSED (pool OFF)', ' — DURAKLATILDI (havuz KAPALI)'],
+  'slot.off': ['OFF', 'KAPALI'],
+  'item.stack': ['STACK ×{n}', 'YIĞIN ×{n}'],
+  'char.signature': ['SIGNATURE · {name}', 'İMZA · {name}'],
+  'char.traitFull': ['<b>{title}</b> · {desc}', '<b>{title}</b> · {desc}'],
+  'rarity.common': ['COMMON', 'YAYGIN'],
+  'rarity.rare': ['RARE', 'NADİR'],
+  'rarity.epic': ['EPIC', 'DESTANSI'],
+  'rarity.legendary': ['LEGENDARY', 'EFSANE'],
+  'boon.dmg': ['MIGHT', 'KUVVET'],
+  'boon.atk': ['ALACRITY', 'ÇEVİKLİK'],
+  'boon.move': ['SWIFT', 'HIZ'],
+  'boon.pickup': ['GREED', 'AÇGÖZLÜLÜK'],
+  'boon.hp': ['VITALITY', 'CANLILIK'],
+  'boon.charge': ['FERVOR', 'ŞEVK'],
+  'boon.crit': ['EDGE', 'KESKİNLİK'],
+  'boon.gold': ['FORTUNE', 'TALİH'],
+  'boon.xp': ['INSIGHT', 'İÇGÖRÜ'],
+  'boon.area': ['EXPANSE', 'GENİŞLİK'],
+  'boon.proj': ['TWINCAST', 'İKİZ ATIŞ'],
+  'boon.echoWeapons': ['WEAPON ECHO', 'SİLAH YANKISI'],
+  'boon.echoTomes': ['TOME ECHO', 'TOMAR YANKISI'],
+  'boon.perm': ['PERMANENT', 'KALICI'],
+  'boonFx.dmg': ['+{v}% DAMAGE', '+%{v} HASAR'],
+  'boonFx.atk': ['+{v}% ATTACK SPEED', '+%{v} SALDIRI HIZI'],
+  'boonFx.move': ['+{v}% MOVE SPEED', '+%{v} HAREKET HIZI'],
+  'boonFx.pickup': ['+{v}% PICKUP RADIUS', '+%{v} TOPLAMA YARIÇAPI'],
+  'boonFx.hp': ['+{v} MAX HP', '+{v} MAKS HP'],
+  'boonFx.charge': ['+{v}% SHRINE CHARGE', '+%{v} TAPINAK DOLUMU'],
+  'boonFx.crit': ['+{v}% CRIT CHANCE', '+%{v} KRİTİK ŞANSI'],
+  'boonFx.gold': ['+{v}% GOLD GAIN', '+%{v} ALTIN KAZANCI'],
+  'boonFx.xp': ['+{v}% XP GAIN', '+%{v} XP KAZANCI'],
+  'boonFx.area': ['+{v}% AREA & ORBIT', '+%{v} ALAN & YÖRÜNGE'],
+  'boonFx.proj': ['+{v} EXTRA SHOT{s}', '+{v} EK ATIŞ'],
+  'boonFx.echoWeapons': ['+{n} ECHO PICK{s} · ACTIVE WEAPONS LEVELLED', '+{n} YANKI SEÇİMİ · AKTİF SİLAHLAR SEVİYE ATLADI'],
+  'boonFx.echoTomes': ['+{n} ECHO PICK{s} · ACTIVE TOMES LEVELLED', '+{n} YANKI SEÇİMİ · AKTİF TOMARLAR SEVİYE ATLADI'],
+  'preview.maxHpUp': ['MAX HP {a} → {b}', 'MAKS HP {a} → {b}'],
+  'preview.maxHpMax': ['MAX HP {a} (MAX)', 'MAKS HP {a} (MAKS)'],
+  'preview.statUp': ['{label} {a} → {b}', '{label} {a} → {b}'],
+  'preview.statMax': ['{label} {a} (MAX)', '{label} {a} (MAKS)'],
+  'preview.dmg': ['DAMAGE', 'HASAR'],
+  'preview.atk': ['ATTACK SPEED', 'SALDIRI HIZI'],
+  'preview.move': ['MOVE SPEED', 'HAREKET HIZI'],
+  'preview.pickup': ['PICKUP RADIUS', 'TOPLAMA YARIÇAPI'],
+  'preview.charge': ['CHARGE SPEED', 'ŞARJ HIZI'],
+  'preview.crit': ['CRIT CHANCE', 'KRİTİK ŞANSI'],
+  'preview.gold': ['GOLD GAIN', 'ALTIN KAZANCI'],
+  'preview.xp': ['XP GAIN', 'XP KAZANCI'],
+  'preview.area': ['BLAST AREA', 'PATLAMA ALANI'],
+  'preview.proj': ['EXTRA SHOTS', 'EK ATIŞLAR'],
+  'itemPrev.maxHp': ['+{v} MAX HP', '+{v} MAKS HP'],
+  'itemPrev.dmgMul': ['+{v} DAMAGE', '+{v} HASAR'],
+  'itemPrev.atkSpeedMul': ['+{v} ATTACK SPEED', '+{v} SALDIRI HIZI'],
+  'itemPrev.moveMul': ['+{v} MOVE SPEED', '+{v} HAREKET HIZI'],
+  'itemPrev.critChance': ['+{v} CRIT CHANCE', '+{v} KRİTİK ŞANSI'],
+  'itemPrev.xpMul': ['+{v} XP GAIN', '+{v} XP KAZANCI'],
+  'itemPrev.hpRegen': ['+{v} HP/S REGEN', '+{v} HP/s YENİLENME'],
+  'itemPrev.killGoldMul': ['+{v} KILL GOLD', '+{v} ÖLDÜRME ALTINI'],
+  'itemPrev.freezeChance': ['+{v} FREEZE CHANCE', '+{v} DONMA ŞANSI'],
+  'itemPrev.freezeDur': ['+{v}s FREEZE', '+{v}sn DONMA'],
+  'itemPrev.freeOpenChance': ['+{v} FREE CHEST', '+{v} BEDAVA SANDIK'],
+  'itemPrev.bigDmgMul': ['+{v} BOSS/ELITE DAMAGE', '+{v} PATRON/SEÇKİN HASARI'],
+  'itemPrev.firstStrikeMul': ['+{v} FIRST-STRIKE DAMAGE', '+{v} İLK VURUŞ HASARI'],
+  'itemPrev.evasion': ['+{v} DODGE CHANCE', '+{v} KAÇINMA ŞANSI'],
+  'itemPrev.luck': ['+{v} LUCK', '+{v} ŞANS'],
+  'itemPrev.venomChance': ['+{v} POISON CHANCE', '+{v} ZEHİR ŞANSI'],
+  'choice.newWeapon': ['NEW WEAPON · LV 1', 'YENİ SİLAH · SV 1'],
+  'choice.newTome': ['NEW TOME · LV 1', 'YENİ TOMAR · SV 1'],
+  'choice.lvUp': ['LV {a} → LV {b}', 'SV {a} → SV {b}'],
+  'choice.respiteName': ['Blessing of the Clearing', 'Açıklığın Kutsaması'],
+  'choice.respite': ['MOMENT OF RESPITE', 'SOLUKLANMA ANI'],
+  'choice.respiteLine0': ['HEAL 40% MAX HP', 'MAKS HP’NİN %40’INI İYİLEŞTİR'],
+  'choice.respiteLine1': ['+30 GOLD', '+30 ALTIN'],
+  'choice.respiteDesc': ['The forest grants one breath before the hunt resumes.', 'Orman, av yeniden başlamadan önce bir nefes bahşeder.'],
+  'nameLv': ['{name} LV {n}', '{name} SV {n}'],
+  'levelup.heading': ['LEVEL UP!', 'SEVİYE ATLADIN!'],
+  'levelup.headingN': ['LEVEL UP! ×{n}', 'SEVİYE ATLADIN! ×{n}'],
+  'levelup.sub': ['LEVEL {n} · CHOOSE A BLESSING', 'SEVİYE {n} · BİR NİMET SEÇ'],
+  'chest.buy': ['BUY CHEST', 'SANDIK AL'],
+  'chest.opening': ['OPENING…', 'AÇILIYOR…'],
+  'chest.titleOpening': ['Chest opening…', 'Sandık açılıyor…'],
+  'chest.titleCost': ['Buy Chest (E) — {cost} gold', 'Sandık Al (E) — {cost} altın'],
+  'chest.titleNeedSuffix': [' ({n} more)', ' ({n} daha)'],
+  'chest.stirs': ['SOMETHING STIRS INSIDE…', 'İÇERİDE BİR ŞEY KIŞKIRTIYOR…'],
+  'chest.hold': ['HOLD STEADY…', 'SAKİN OL…'],
+  'chest.lid': ['THE LID GIVES WAY…', 'KAPAK YOL VERİYOR…'],
+  'chest.freeOpenSub': ['SKELETON LATCH — FREE OPEN', 'İSKELET KİLİDİ — BEDAVA AÇILIŞ'],
+  'chest.revealSub': ['{rarity} ITEM', '{rarity} EŞYA'],
+  'chest.revealFreeTag': [' · FREE OPEN', ' · BEDAVA AÇILIŞ'],
+  'chest.pressClaim': ['PRESS <kbd>E</kbd> OR CLICK TO CLAIM', 'TALEP ETMEK İÇİN <kbd>E</kbd>’YE BAS VEYA TIKLA'],
+  'chest.itemStack': ['ITEM · STACK ×{cur} → ×{next}', 'EŞYA · YIĞIN ×{cur} → ×{next}'],
+  'chest.itemNew': ['ITEM · NEW · ×1', 'EŞYA · YENİ · ×1'],
+  'chest.claimStack': ['STACK ×{prev} → ×{next}', 'YIĞIN ×{prev} → ×{next}'],
+  'chest.claimNew': ['NEW ITEM · ×1', 'YENİ EŞYA · ×1'],
+  'prompt.open': ['OPEN {noun} · {cost} GOLD', '{noun} AÇ · {cost} ALTIN'],
+  'prompt.need': ['{noun} · NEED {need} MORE GOLD', '{noun} · {need} ALTIN DAHA GEREK'],
+  'prompt.default': ['OPEN TREASURE CHEST', 'HAZİNE SANDIĞINI AÇ'],
+  'prompt.nounSupply': ['SUPPLY CACHE', 'İKMAL SANDIĞI'],
+  'prompt.nounChest': ['TREASURE CHEST', 'HAZİNE SANDIĞI'],
+  'curse.prompt': ['Curse Boss (+1)', 'Lanet Patronu (+1)'],
+  'curse.tag': ['BOSS', 'PATRON'],
+  'curse.counterTitle': ['Boss curse ×{n} — next Boss wave spawns {bosses} boss{suffix}', 'Patron laneti ×{n} — sıradaki Patron dalgası {bosses} patron çıkarır'],
+  'curse.banner': ['BOSS CURSE +1 · NEXT WAVE ×{n}', 'PATRON LANETİ +1 · SIRADAKİ DALGA ×{n}'],
+  'world.left': ['{n} LEFT', '{n} KALDI'],
+  'world.none': ['NONE', 'YOK'],
+  'world.shrinesTitle': ['Shrines: {left} of {total} active — claimed shrines relight on a timer', 'Tapınaklar: {left}/{total} etkin — alınan tapınaklar zamanlayıcıyla yeniden yanar'],
+  'world.chestsTitle': ['Gold Chests: {left} of {total} world chests still unopened — the top-right button buys from its own stock', 'Altın Sandıklar: {left}/{total} dünya sandığı hâlâ açılmadı — sağ üstteki düğme kendi stoğundan satın alır'],
+  'world.curseTitle': ['Boss Curse +{n} — next Boss wave spawns {bosses} boss{suffix} · {tail}', 'Patron Laneti +{n} — sıradaki Patron dalgası {bosses} patron çıkarır · {tail}'],
+  'world.curseTailMany': ['{n} cursed shrine{suffix} left to claim', 'alınacak {n} lanetli tapınak kaldı'],
+  'world.curseTailNone': ['no cursed shrines on this map', 'bu haritada lanetli tapınak yok'],
+  'shrine.channel': ['SHRINE OF THE CLEARING · HOLD', 'AÇIKLIK TAPINAĞI · BASILI TUT'],
+  'shrine.permanentBoon': ['PERMANENT BOON', 'KALICI NİMET'],
+  'shrine.permLine': ['PERMANENT · ×{n}', 'KALICI · ×{n}'],
+  'stats.charSub': ['{name} · LV {n}', '{name} · SV {n}'],
+  'stats.weaponsCount': ['{w}/{maxW} WEAPONS · {t}/{maxT} TOMES', '{w}/{maxW} SİLAH · {t}/{maxT} TOMAR'],
+  'stats.boonsActive': ['{n} ACTIVE · {time} SURVIVED', '{n} ETKİN · {time} HAYATTA'],
+  'stats.noneYet': ['NONE YET', 'HENÜZ YOK'],
+  'stats.weapons': ['WEAPONS', 'SİLAHLAR'],
+  'stats.tomes': ['TOMES', 'TOMARLAR'],
+  'stats.noTomes': ['NO TOMES YET', 'HENÜZ TOMAR YOK'],
+  'stats.lv': ['LV {level}/{max}', 'SV {level}/{max}'],
+  'stats.lvOff': ['LV {level}/{max} · OFF', 'SV {level}/{max} · KAPALI'],
+  'stats.boonsEmpty': ['NO PERMANENT BOONS YET. CLAIM CHESTS AND SHRINES TO STACK THEM FOR THE REST OF THE RUN.', 'HENÜZ KALICI NİMET YOK. KOŞU BOYUNCA YIĞMAK İÇİN SANDIKLARI VE TAPINAKLARI AL.'],
+  'stat.power': ['POWER', 'GÜÇ'],
+  'stat.attackSpeed': ['ATTACK SPEED', 'SALDIRI HIZI'],
+  'stat.moveSpeed': ['MOVE SPEED', 'HAREKET HIZI'],
+  'stat.pickupRadius': ['PICKUP RADIUS', 'TOPLAMA YARIÇAPI'],
+  'stat.maxHp': ['MAX HP', 'MAKS HP'],
+  'stat.shield': ['SHIELD', 'KALKAN'],
+  'stat.armor': ['ARMOR', 'ZIRH'],
+  'stat.critChance': ['CRIT CHANCE', 'KRİTİK ŞANSI'],
+  'stat.critDmg': ['CRIT DMG', 'KRİTİK HASARI'],
+  'stat.evasion': ['EVASION', 'KAÇINMA'],
+  'stat.lifesteal': ['LIFESTEAL', 'CAN EMİŞİ'],
+  'stat.thorns': ['THORNS', 'DİKENLER'],
+  'stat.luck': ['LUCK', 'ŞANS'],
+  'stat.difficulty': ['DIFFICULTY', 'ZORLUK'],
+  'stat.shrineCharge': ['SHRINE CHARGE', 'TAPINAK DOLUMU'],
+  'stat.goldGain': ['GOLD GAIN', 'ALTIN KAZANCI'],
+  'stat.xpGain': ['XP GAIN', 'XP KAZANCI'],
+  'stat.blastArea': ['BLAST AREA', 'PATLAMA ALANI'],
+  'stat.extraShots': ['EXTRA SHOTS', 'EK ATIŞLAR'],
+  'stat.hpRegen': ['HP REGEN', 'HP YENİLENME'],
+  'stat.killGold': ['KILL GOLD', 'ÖLDÜRME ALTINI'],
+  'stat.freezeChance': ['FREEZE CHANCE', 'DONMA ŞANSI'],
+  'stat.freeChest': ['FREE CHEST', 'BEDAVA SANDIK'],
+  'stat.bossEliteDmg': ['BOSS/ELITE DMG', 'PATRON/SEÇKİN HASARI'],
+  'stat.firstStrikeDmg': ['FIRST-STRIKE DMG', 'İLK VURUŞ HASARI'],
+  'stat.venomChance': ['VENOM CHANCE', 'ZEHİR ŞANSI'],
+  'best.run': ['BEST RUN · {time} · {kills} KILLS · LV {level}', 'EN İYİ KOŞU · {time} · {kills} ÖLDÜRME · SV {level}'],
+  'best.runShort': ['{time} · {kills} KILLS · LV {level}', '{time} · {kills} ÖLDÜRME · SV {level}'],
+  'mute.mute': ['Mute (M)', 'Sesi kapat (M)'],
+  'mute.unmute': ['Unmute (M)', 'Sesi aç (M)'],
+  'sound.onOff': ['SOUND: {state}', 'SES: {state}'],
+  'minimap.onTitle': ['Minimap ON — {op}% opacity (N)', 'Mini harita AÇIK — %{op} opaklık (N)'],
+  'minimap.offTitle': ['Minimap OFF (N)', 'Mini harita KAPALI (N)'],
+  'popup.block': ['BLOCK', 'ENGELLE'],
+  'popup.dodge': ['DODGE', 'KAÇINDI'],
+  'popup.execute': ['EXECUTE', 'İNFAZ'],
+  'popup.shield': ['SHIELD -{n}', 'KALKAN -{n}'],
+  'popup.supply': ['SUPPLY CACHE', 'İKMAL SANDIĞI'],
+  'popup.shrineAwakened': ['SHRINE AWAKENED', 'TAPINAK UYANDI'],
+  'popup.die': ['DIE {face} · {name}', 'ZAR {face} · {name}'],
+  'pool.minMsg': ['At least 8 items must stay enabled for level-up pools', 'Seviye atlama havuzları için en az 8 eşya etkin kalmalı'],
+  'pool.lockMsg': ['LOCKED DURING RUN — EDIT IN MENU', 'KOŞU SIRASINDA KİLİTLİ — MENÜDEN DÜZENLE'],
+  'pool.sigOn': ['SIG ON', 'İMZA AÇIK'],
+  'pool.on': ['ON', 'AÇIK'],
+  'pool.off': ['OFF', 'KAPALI'],
+  'pool.sigStays': ['SIGNATURE WEAPON STAYS ENABLED', 'İMZA SİLAHI ETKİN KALIR'],
+  'pool.allOnMsg': ['ALL ITEMS ENABLED', 'TÜM EŞYALAR ETKİN'],
+  'pool.minMsgShort': ['MINIMUM 8 ITEMS KEPT ENABLED', 'EN AZ 8 EŞYA ETKİN TUTULDU'],
+  'pool.resetMsg': ['POOL RESET · ALL ITEMS ON', 'HAVUZ SIFIRLANDI · TÜM EŞYALAR AÇIK'],
+  'pool.count': ['{on}/{total} ON', '{on}/{total} AÇIK'],
+  'pool.menuBtn': ['WEAPONS & TOMES · {on}/{total} ▾', 'SİLAHLAR & TOMARLAR · {on}/{total} ▾'],
+  'pool.menuTitle': ['Choose which weapons and tomes can appear in level-up cards', 'Hangi silah ve tomarın seviye atlama kartlarında çıkabileceğini seç']
+};
+
+
+/* ---- static English → Turkish (text nodes + attributes) ---- */
+const TR_EXACT = {
+  'A ROGUELIKE SURVIVOR': 'ROGUELIKE HAYATTA KALMA',
+  'HOLD THE CLEARING. OUTLAST THE WILD HUNT.': 'AÇIKLIĞI TUT. VAHSİ AVI GERİDE BIRAK.',
+  'CHOOSE YOUR CHAMPION': 'ŞAMPİYONUNU SEÇ',
+  'Previous champion (←)': 'Önceki şampiyon (←)',
+  'Previous champion': 'Önceki şampiyon',
+  'Next champion (→)': 'Sonraki şampiyon (→)',
+  'Next champion': 'Sonraki şampiyon',
+  'PLAY': 'OYNA',
+  'SETTINGS': 'AYARLAR',
+  'Settings': 'Ayarlar',
+  'Open settings': 'Ayarları aç',
+  'Move': 'Hareket',
+  'Jump / dodge': 'Zıpla / kaçın',
+  'Dash': 'Atıl',
+  'Weapons strike on their own': 'Silahlar kendiliğinden vurur',
+  'Pick upgrade': 'Yükseltme seç',
+  'Stats & boons': 'İstatistik & nimetler',
+  'Stats & loadout': 'İstatistik & ekipman',
+  'HP bars': 'HP barları',
+  'Minimap': 'Mini harita',
+  'Pause': 'Duraklat',
+  'Jump — clears enemy swings': 'Zıpla — düşman savuşlarını temizler',
+  'Dash — brief invulnerability': 'Atıl — kısa dokunulmazlık',
+  'Toggle enemy HP bars': 'Düşman HP barlarını aç/kapat',
+  'Toggle minimap': 'Mini haritayı aç/kapat',
+  'Mute': 'Sessize al',
+  'LOADOUT': 'EKİPMAN',
+  'WPN': 'SLH',
+  'TOM': 'TMR',
+  'ITM': 'EŞY',
+  'ITEMS': 'EŞYALAR',
+  'Items': 'Eşyalar',
+  'NO ITEMS YET — PRESS E AT A CHEST': 'HENÜZ EŞYA YOK — SANDIKTA E’YE BAS',
+  'DASH': 'ATILMA',
+  'WORLD': 'DÜNYA',
+  'ON MAP': 'HARİTADA',
+  'Shrines': 'Tapınaklar',
+  'Gold Chests': 'Altın Sandıklar',
+  'Boss Curse': 'Patron Laneti',
+  '0 LEFT': '0 KALDI',
+  'Shrines still active on the map': 'Haritada hâlâ etkin tapınaklar',
+  'World Gold Chests still unopened': 'Henüz açılmamış dünya altın sandıkları',
+  'Boss Curse: next Boss wave spawns 1 boss': 'Patron Laneti: sıradaki Patron dalgası 1 patron çıkarır',
+  'Fog-of-war minimap': 'Savaş sisi mini haritası',
+  'MINIMAP': 'MİNİHARİTA',
+  'FOG OF WAR': 'SAVAŞ SİSİ',
+  'Explored world map': 'Keşfedilen dünya haritası',
+  'SHRINE': 'TAPINAK',
+  'GOLD': 'ALTIN',
+  'CURSE': 'LANET',
+  'OPEN TREASURE CHEST': 'HAZİNE SANDIĞINI AÇ',
+  'Curse Boss (+1)': 'Lanet Patronu (+1)',
+  'TREASURE CHEST': 'HAZİNE SANDIĞI',
+  'SHRINE BLESSING': 'TAPINAK NİMETİ',
+  'CHOOSE ONE OF THREE BLESSINGS': 'ÜÇ NİMETTEN BİRİNİ SEÇ',
+  'PAUSED': 'DURAKLATILDI',
+  'RESUME': 'DEVAM ET',
+  'STATS & LOADOUT': 'İSTATİSTİK & EKİPMAN',
+  'RESTART': 'YENİDEN BAŞLA',
+  'WEAPONS & TOMES': 'SİLAHLAR & TOMARLAR',
+  'WEAPONS & TOMES ▾': 'SİLAHLAR & TOMARLAR ▾',
+  'WEAPONS': 'SİLAHLAR',
+  'TOMES': 'TOMARLAR',
+  'CHAMPION': 'ŞAMPİYON',
+  'PERMANENT BOONS': 'KALICI NİMETLER',
+  'YOU FELL': 'DÜŞTÜN',
+  'NEW BEST!': 'YENİ REKOR!',
+  'SURVIVED': 'HAYATTA KALINDI',
+  'KILLS': 'ÖLDÜRME',
+  'LEVEL': 'SEVİYE',
+  'BEST RUN': 'EN İYİ KOŞU',
+  'PLAY AGAIN': 'TEKRAR OYNA',
+  'LANGUAGE': 'DİL',
+  'Interface language — applied instantly': 'Arayüz dili — anında uygulanır',
+  'Language': 'Dil',
+  'AUDIO': 'SES',
+  'MASTER VOLUME': 'ANA SES',
+  'Overall game loudness': 'Genel oyun sesi',
+  'Master volume': 'Ana ses',
+  'MUTE': 'SESSİZ',
+  'Silence everything · shortcut M': 'Her şeyi sustur · kısayol M',
+  'SFX VOLUME': 'EFEKT SESİ',
+  'Hits, level-up, chests, shrines': 'Vuruşlar, seviye atlama, sandıklar, tapınaklar',
+  'SFX volume': 'Efekt sesi',
+  'GAMEPLAY & FEEL': 'OYNANIŞ & HİS',
+  'SCREEN SHAKE': 'EKRAN SARSINTISI',
+  'Hits, dashes, explosions, boss spawns': 'Vuruşlar, atılışlar, patlamalar, patron doğuşları',
+  'Screen shake': 'Ekran sarsıntısı',
+  'DAMAGE NUMBERS': 'HASAR SAYILARI',
+  'Floating hit numbers on enemies': 'Düşmanlarda uçuşan vuruş sayıları',
+  'ENEMY HP BARS': 'DÜŞMAN HP BARLARI',
+  'Shortcut H cycles modes': 'H kısayolu kipleri döngüler',
+  'Enemy HP bars': 'Düşman HP barları',
+  'DAMAGED ONLY': 'SADECE HASARLI',
+  'ALL': 'TÜMÜ',
+  'OFF': 'KAPALI',
+  'ON': 'AÇIK',
+  'CONTROLS HINT BAR': 'KONTROL İPUCU ÇUBUĞU',
+  'Bottom-of-screen reminder': 'Ekran altı hatırlatıcısı',
+  'Controls hint bar': 'Kontrol ipucu çubuğu',
+  'AUTO-HIDE 10s': '10sn SONRA OTOMATİK GİZLE',
+  'ALWAYS ON': 'HER ZAMAN AÇIK',
+  'HUD & MAP': 'HUD & HARİTA',
+  'FOG-OF-WAR MINIMAP': 'SAVAŞ SİSLİ MİNİHARİTA',
+  'Reveals shrines, gold chests & cursed shrines as you explore · shortcut N': 'Keşfettikçe tapınakları, altın sandıkları ve lanetli tapınakları gösterir · kısayol N',
+  'MINIMAP OPACITY': 'MİNİHARİTA OPAKLIK',
+  'Panel alpha — live preview': 'Panel alfası — canlı önizleme',
+  'Minimap opacity': 'Mini harita opaklığı',
+  'RESET DEFAULTS': 'VARSAYILANLARA DÖN',
+  'DONE': 'TAMAM',
+  'Weapons and Tomes pool': 'Silah ve Tomar havuzu',
+  'Close (Esc)': 'Kapat (Esc)',
+  'Close': 'Kapat',
+  'OFF pauses equipped items & removes them from level-up cards. Levels are kept. At least 8 weapons & tomes stay enabled. Edit before a run from the Main Menu.': 'KAPALI, kuşanılmış eşyaları duraklatır & seviye atlama kartlarından çıkarır. Seviyeler korunur. En az 8 silah & tomar etkin kalır. Koşudan önce Ana Menüden düzenle.',
+  'ALL ON': 'TÜMÜ AÇIK',
+  'RESET': 'SIFIRLA',
+  'LOCKED DURING RUN · EDIT IN MENU': 'KOŞU SIRASINDA KİLİTLİ · MENÜDEN DÜZENLE',
+  'LOADING THE CLEARING': 'AÇIKLIK YÜKLENİYOR',
+  'fetching three.js from cdn…': 'three.js cdn’den alınıyor…',
+  'Minimap (N)': 'Mini harita (N)',
+  'Enemy HP bars (H)': 'Düşman HP barları (H)',
+  'Mute (M)': 'Sesi kapat (M)',
+  'Pause (Esc)': 'Duraklat (Esc)',
+  'Toggle loadout (I)': 'Ekipmanı aç/kapat (I)',
+  'Buy Chest (E)': 'Sandık Al (E)',
+  'Choose which weapons and tomes can appear in level-up cards': 'Hangi silah ve tomarın seviye atlama kartlarında çıkabileceğini seç',
+  'Boss curse stacks — each stack adds an extra boss to the next Boss wave': 'Patron laneti yığınları — her yığın sıradaki Patron dalgasına fazladan bir patron ekler',
+  'World counters': 'Dünya sayaçları'
+};
+
+/* ---- dynamic lines: weapon/tome/item/boon stat rows ---- */
+const TR_LINE_EXACT = {
+  'TIGHTENS SPREAD': 'SAÇILMAYI DARALTIR',
+  'PIERCES 2 FOES EACH': 'HER BİRİ 2 DÜŞMANI DELER',
+  'PIERCES 2 FOES': '2 DÜŞMANI DELER',
+  'PIERCES EVERY FOE': 'HER DÜŞMANI DELER',
+  'KNOCKS BACK': 'GERİ İTER',
+  'HEAVY KNOCKBACK': 'AĞIR GERİ İTME',
+  'HITS EVERY FOE IN THE ARC': 'YAYDAKİ HER DÜŞMANA VURUR',
+  'EXPANDS OUT FROM YOU': 'SENDEN DIŞARI GENİŞLER',
+  'FANS OUT · PIERCES 1 FOE': 'YELPAZE AÇILIR · 1 DÜŞMANI DELER',
+  'FLIES OUT AND RETURNS': 'UÇAR VE GERİ DÖNER',
+  'SLICES EVERY FOE IN ITS PATH': 'YOLUNDAKİ HER DÜŞMANI KESER',
+  'PREFERS MARKED TARGETS': 'İŞARETLİ HEDEFLERİ TERCİH EDER',
+  'HITS EVERY FOE IN LINE': 'SIRADAKİ HER DÜŞMANA VURUR',
+  'SEEKS NEW TARGETS': 'YENİ HEDEFLER ARAR',
+  'SEEKS NEAREST TARGET': 'EN YAKIN HEDEFİ ARAR',
+  'STRIKES BOTH SIDES': 'İKİ YANA DA VURUR',
+  'TWO STABS PER SWING': 'SALDIRI BAŞINA İKİ BIÇAK',
+  'HITSCAN · PIERCES 2 FOES': 'ANLIK İSABET · 2 DÜŞMANI DELER',
+  'FREEZES HIT ENEMIES SOLID': 'VURULAN DÜŞMANLARI BUZ KESER',
+  'LOBBED FLASK · RANGE 15': 'ATILAN ŞİŞE · MENZİL 15',
+  'LOBBED FIREBALL · BURNS 3s': 'ATILAN ATEŞ TOPU · 3sn YAKAR',
+  '220° CLEAVE · KNOCKS BACK': '220° KAVİS · GERİ İTER',
+  'HEALS ON HIT · 17 SPEED': 'VURUŞTA İYİLEŞTİRİR · 17 HIZ',
+  'HEALS 20 HP ON PICKUP': 'ALINDIĞINDA 20 HP İYİLEŞTİRİR',
+  '+1 LEVEL TO EVERY ACTIVE WEAPON': 'ETKİN HER SİLAHA +1 SEVİYE',
+  '+1 LEVEL TO EVERY ACTIVE TOME': 'ETKİN HER TOMARA +1 SEVİYE',
+  'SHIFTS TIER WEIGHTS TOWARD RARE+': 'KADEME AĞIRLIKLARINI NADİR+’A KAYDIRIR',
+  'HITS UP TO 4 ENEMIES': '4 DÜŞMANA KADAR VURUR',
+  'BLINK RANGE 10': 'IŞINLANMA MENZİLİ 10',
+  'PULLS ENEMIES IN · RANGE 14': 'DÜŞMANLARI İÇERİ ÇEKER · MENZİL 14',
+  'BLINKS TO A FOE WITHIN 10': '10 MENZİLDEKİ DÜŞMANA IŞINLANIR',
+  'BOUNCES TO NEW TARGETS': 'YENİ HEDEFLERE SEKER',
+  'SPINS THROUGH 2 FOES': '2 DÜŞMANIN İÇİNDEN DÖNEREK GEÇER',
+  'ARCS TO 1 NEARBY FOE': '1 YAKIN DÜŞMANA KIVILCIM ATLAR'
+};
+const TR_LINE_RE = [
+  [/^AT (\d+) STACKS: ([\d.]+)%$/, '$1 YIĞINDA: %$2'],
+  [/^([\d.]+)\/s PER STACK · ([\d.]+)s · MAX (\d+)$/, 'YIĞIN BAŞINA $1/sn · $2sn · MAKS $3'],
+  [/^([\d.]+)% CHANCE TO APPLY POISON ON HIT$/, 'VURUŞTA ZEHİR UYGULAMA ŞANSI %$1'],
+  [/^([\d.]+)% FREEZE CHANCE ON HIT$/, 'VURUŞTA DONMA ŞANSI %$1'],
+  [/^([\d.]+)% FREE CHEST CHANCE$/, 'BEDAVA SANDIK ŞANSI %$1'],
+  [/^([\d.]+)% ITEM DODGE CHANCE$/, 'EŞYA KAÇINMA ŞANSI %$1'],
+  [/^\+([\d.]+)% DAMAGE VS BOSS & ELITE$/, 'PATRON & SEÇKİN HASARI +%$1'],
+  [/^\+([\d.]+)% DAMAGE VS FOES ABOVE 90% HP$/, '%90 HP ÜZERİ DÜŞMANLARA HASAR +%$1'],
+  [/^HEAL ([\d.]+)% OF MAX HP$/, 'MAKS HP’NİN %$1’İNİ İYİLEŞTİR'],
+  [/^FREEZES FOR ([\d.]+)s$/, '$1sn DONDURUR'],
+  [/^SLOWS HIT FOES ([\d.]+)s$/, 'VURULAN DÜŞMANLARI $1sn YAVAŞLATIR'],
+  [/^(\d+)° SWEEP · SLOWS ([\d.]+)s$/, '$1° SÜPÜRME · $2sn YAVAŞLATIR'],
+  [/^WIDE ([\d.]+) RAD FAN$/, 'GENİŞ $1 RADYAN YELPAZE'],
+  [/^ARCS TO (\d+) NEARBY FOE$/, '$1 YAKIN DÜŞMANA KIVILCIM ATLAR'],
+  [/^SPINS THROUGH (\d+) FOES$/, '$1 DÜŞMANIN İÇİNDEN DÖNEREK GEÇER'],
+  [/^\+1 BLADE EVERY (\d+) LEVELS$/, 'HER $1 SEVİYEDE +1 BIÇAK'],
+  [/^STUNS ([\d.]+)s ON HIT$/, 'VURUŞTA $1sn SERSEMLETİR'],
+  [/([\d.]+)s\b/g, '$1sn'],
+  [/([\d.]+)%/g, '%$1']
+];
+const TR_LINE_PHRASES = {
+  'BLAST RADIUS': 'PATLAMA YARIÇAPI',
+  'BLAST DAMAGE': 'PATLAMA HASARI',
+  'BLAST AREA': 'PATLAMA ALANI',
+  'IMPACT DAMAGE': 'ÇARPIŞMA HASARI',
+  'COLLAPSE DAMAGE': 'ÇÖKÜŞ HASARI',
+  'COLLAPSE': 'ÇÖKÜŞ',
+  'CLOUD RADIUS': 'BULUT YARIÇAPI',
+  'WELL DPS': 'KUYU DPS',
+  'POISON DPS': 'ZEHİR DPS',
+  'POISON CLOUD': 'ZEHİR BULUTU',
+  'ATTACK SPEED': 'SALDIRI HIZI',
+  'MOVE SPEED': 'HAREKET HIZI',
+  'FIRE RATE': 'ATIŞ HIZI',
+  'CRIT CHANCE': 'KRİTİK ŞANSI',
+  'CRIT DAMAGE': 'KRİTİK HASARI',
+  'KILL GOLD': 'ÖLDÜRME ALTINI',
+  'GOLD GAIN': 'ALTIN KAZANCI',
+  'XP GAIN': 'XP KAZANCI',
+  'PICKUP RANGE': 'TOPLAMA MENZİLİ',
+  'PICKUP RADIUS': 'TOPLAMA YARIÇAPI',
+  'SHRINE CHARGE SPEED': 'TAPINAK DOLUM HIZI',
+  'SHRINE CHARGE': 'TAPINAK DOLUMU',
+  'AREA & ORBIT RADIUS': 'ALAN & YÖRÜNGE YARIÇAPI',
+  'AREA & ORBIT': 'ALAN & YÖRÜNGE',
+  'MAGNET RADIUS': 'MIKNATIS YARIÇAPI',
+  'FREEZE DURATION': 'DONMA SÜRESİ',
+  'FREEZE CHANCE': 'DONMA ŞANSI',
+  'FREE CHEST CHANCE': 'BEDAVA SANDIK ŞANSI',
+  'FREE CHEST': 'BEDAVA SANDIK',
+  'MAX HP': 'MAKS HP',
+  'HP/S REGEN': 'HP/s YENİLENME',
+  'RAW EVASION': 'HAM KAÇINMA',
+  'EXTRA SHOT': 'EK ATIŞ',
+  'HEALS ON HIT': 'VURUŞTA İYİLEŞTİRİR',
+  'LIFESTEAL/HIT': 'VURUŞ BAŞINA CAN EMİŞİ',
+  'LIFESTEAL': 'CAN EMİŞİ',
+  'SLASH RADIUS': 'KILIÇ YARIÇAPI',
+  'FAST VOLLEY': 'HIZLI YAYLIM',
+  'STACKS': 'YIĞIN',
+  'STACK': 'YIĞIN',
+  'RANGE': 'MENZİL',
+  'SPEED': 'HIZ',
+  'RATE': 'HIZ',
+  'RADIUS': 'YARIÇAP',
+  'DAMAGE': 'HASAR',
+  'FREEZE': 'DONMA',
+  'POISON': 'ZEHİR',
+  'STUN': 'SERSEMLETME',
+  'LUCK': 'ŞANS',
+  'BOUNCE': 'SEKME',
+  'STABS': 'BIÇAK DARBESİ',
+  'STAB': 'BIÇAK DARBESİ',
+  'PIERCE': 'DELME',
+  'THORNS': 'DİKEN',
+  'THORN': 'DİKEN',
+  'ROUNDS': 'MERMİ',
+  'ROUND': 'MERMİ',
+  'BLADES': 'BIÇAK',
+  'BLADE': 'BIÇAK',
+  'FOES': 'DÜŞMAN',
+  'FOE': 'DÜŞMAN',
+  'TARGETS': 'HEDEF',
+  'TARGET': 'HEDEF',
+  'ENEMIES': 'DÜŞMAN',
+  'ENEMY': 'DÜŞMAN',
+  'FIREBALL': 'ATEŞ TOPU',
+  'BOLTS': 'MERMİ',
+  'BOLT': 'MERMİ',
+  'FLASK': 'ŞİŞE',
+  'AXE': 'BALTA',
+  'ARROW': 'OK',
+  'TALON': 'PENÇE',
+  'ARC': 'KIVILCIM',
+  'SCYTHE': 'TIRPAN',
+  'WELL': 'KUYU',
+  'BLINK': 'IŞINLANMA',
+  'CLEAVE': 'KAVİS',
+  'SWEEP': 'SÜPÜRME',
+  'HOMING': 'HEDEF ARAYAN',
+  'AT LV': 'SV',
+  'TOTAL': 'TOPLAM',
+  'LV': 'SV',
+  'MAX': 'MAKS'
+};
+
+
+/* ---- English description → Turkish (items, weapons, tomes, shrine boons) ---- */
+const DESC_TR = {
+  'A live cell wired straight into the trigger. Every strike comes out faster.': 'Doğrudan tetiğe bağlanmış canlı bir hücre. Her vuruş daha hızlı çıkar.',
+  'Tastes like a horseshoe boiled in tea. Hits like one too.': 'Tadı çayda kaynatılmış bir nal gibi. Vuruşu da öyle.',
+  'The soles never quite touch the ground.': 'Tabanlar yere hiç tam değmiyor.',
+  'A dense brick of field bread. Keeps the heart beating louder.': 'Sıkı bir tarla ekmeği tuğlası. Kalbi daha yüksek sesle attırır.',
+  'Cool green paste that knits the small cuts while you keep moving.': 'Sen yürümeye devam ederken küçük kesikleri ören serin yeşil macun.',
+  'One drop on the blade edge, one more reason to aim for the seam.': 'Bıçak ağzına bir damla, dikişi hedeflemek için bir sebep daha.',
+  'Every knuckle is stitched with a coin slot.': 'Her parmak boğumu bir madeni para yuvasıyla dikilmiş.',
+  'A loose second ticks between the wrist and the world.': 'Bilekle dünya arasında gevşek bir saniye tik tak eder.',
+  'Cold enough that a landed blow leaves the foe standing still.': 'O kadar soğuk ki, isabet eden bir darbe düşmanı olduğu yerde bırakır.',
+  'A bent key on a ring of teeth. Sometimes the chest opens itself.': 'Bir diş halkasına takılı eğilmiş bir anahtar. Bazen sandık kendiliğinden açılır.',
+  'Weighted for the big ones. Bosses and elites feel every notch.': 'Büyük olanlar için tartılmış. Patronlar ve seçkinler her çentiği hisseder.',
+  'A cut-glass sight that finds the soft seam before the fight starts.': 'Kavga başlamadan önce yumuşak dikişi bulan kesme cam nişangâh.',
+  'A ring of pale metal that makes the wearer hard to pin down.': 'Takanı yakalanması zor kılan soluk metalden bir yüzük.',
+  'A cut crystal that leans every weighted roll toward the rarer shelves.': 'Her ağırlıklı zarı daha nadir raflara yatıran kesme kristal.',
+  'Thick sour jelly that clings to the blade and keeps burning after the hit.': 'Bıçağa yapışan ve darbeden sonra da yakmaya devam eden koyu ekşi jöle.',
+  'Lobs a fireball that bursts on impact and sets nearby foes burning.': 'Çarpınca patlayan ve yakındaki düşmanları tutuşturan bir ateş topu fırlatır.',
+  'A broad cleave that carves a 220° arc and knocks every foe in it back.': '220°’lik bir yay açan ve içindeki her düşmanı geri iten geniş bir kavis.',
+  'Whips a fan of light wind blades through the pack.': 'Sürünün içinden hafif rüzgâr bıçaklarından bir yelpaze savurur.',
+  'Sends a shockwave ring outward that damages and stuns everything it touches.': 'Dokunduğu her şeye hasar verip sersemleten dışa doğru bir şok dalgası halkası gönderir.',
+  'Hurls spinning hand axes that cleave through several foes.': 'Birkaç düşmanı yararak geçen dönen el balataları fırlatır.',
+  'Rattles off a quick volley of brass rounds in a narrow spread.': 'Dar bir saçılımda hızlı bir pirinç mermi yaylımı patlatır.',
+  'Fires a wide wall of ivory thorns that punches through two foes each.': 'Her biri iki düşmanı delip geçen fildişi dikenlerden geniş bir duvar fırlatır.',
+  'Loose seeking arrows of emerald light that curve toward nearby enemies and pierce.': 'Yakındaki düşmanlara kıvrılan ve delip geçen zümrüt ışıktan güdümlü oklar salar.',
+  'Throws a curved talon that flies out to its mark and returns, slicing everything on the way.': 'Hedefine uçup dönen ve yolundaki her şeyi kesen kıvrık bir pençe fırlatır.',
+  'Quick electrical stabs that arc lightning to nearby foes.': 'Yakındaki düşmanlara yıldırım atlayan hızlı elektrikli bıçak darbeleri.',
+  'A piercing hitscan round that prefers marked targets and punches through a line of foes.': 'İşaretli hedefleri tercih eden ve bir sıra düşmanı delip geçen delici ışın mermisi.',
+  'Releases a spiralling fan of wind blades that seek out enemies.': 'Düşman arayan sarmal bir rüzgâr bıçağı yelpazesi salar.',
+  'Stamps out a freezing nova that damages and freezes everything nearby.': 'Yakındaki her şeye hasar verip donduran bir donma novasi yayar.',
+  'Lobs a volatile flask that shatters into a lingering poison cloud.': 'Kalıcı bir zehir bulutuna dönüşerek parçalanan uçucu bir şişe fırlatır.',
+  'Blinks to a nearby foe and carves a wide shadow slash through up to four enemies.': 'Yakındaki bir düşmana ışınlanır ve en fazla dört düşmanı kesen geniş bir gölge kılıcı savurur.',
+  'Unleashes homing blood bolts that siphon a little life with every hit.': 'Her vuruşta biraz can çeken güdümlü kan mermileri salar.',
+  'Opens a collapsing singularity that drags enemies in, grinds them, then detonates.': 'Düşmanları içeri çeken, öğüten ve sonra patlayan çöken bir tekillik açar.',
+  'A brutal 300° greatsword sweep that slows and hurls back everything it hits.': 'Her şeyi yavaşlatıp geri savuran vahşi bir 300°’lik büyük kılıç süpürmesi.',
+  'Tosses a crackling die that ricochets between enemies, never hitting the same one twice.': 'Düşmanlar arasında seken, aynı düşmana asla iki kez vurmayan çıtırdayan bir zar fırlatır.',
+  'Casts an oversized crescent scythe that ghosts through everything in its path.': 'Yolundaki her şeyin içinden hayalet gibi geçen devasa bir hilal tırpanı yaratır.',
+  'Two blinding-fast stabs that strike either side of the nearest foe.': 'En yakın düşmanın iki yanına da vuran göz açıp kapayıncaya kadar hızlı iki bıçak darbesi.',
+  'Every weapon strikes harder.': 'Her silah daha sert vurur.',
+  'All weapons attack faster.': 'Tüm silahlar daha hızlı saldırır.',
+  'Quick feet keep you out of the horde.': 'Çevik ayaklar seni sürünün dışında tutar.',
+  'Thicker blood. Gain max health and heal at once.': 'Daha koyu kan. Maks can kazan ve anında iyileş.',
+  'Gems and coins leap to you from farther away.': 'Cevherler ve paralar daha uzaktan sana atlar.',
+  'The old fire still answers when called.': 'Eski ateş çağrıldığında hâlâ cevap verir.',
+  'Every weapon finds its rhythm a beat sooner.': 'Her silah ritmini bir vuruş daha erken bulur.',
+  'Light steps on a hungry road.': 'Aç bir yolda hafif adımlar.',
+  'Gems lean toward you before you reach.': 'Cevherler sen uzanmadan sana doğru eğilir.',
+  'Coins weigh a little more in your favour.': 'Paralar senin lehine biraz daha ağır gelir.',
+  'A clean breath. Wounds close over.': 'Temiz bir nefes. Yaralar kapanır.',
+  'A promise made over a whetstone.': 'Bileği taşı üzerinde verilmiş bir söz.',
+  'Thunder does not wait for permission.': 'Gök gürültüsü izin beklemez.',
+  'The wind runs ahead to clear the path.': 'Rüzgâr yolu açmak için önden koşar.',
+  'You see the seam in every hide.': 'Her derideki dikişi görürsün.',
+  'The old stones recognise your hands.': 'Eski taşlar senin ellerini tanır.',
+  'Bark-thick vigour, warm as a hearth.': 'Kabuk gibi kalın bir canlılık, ocak kadar sıcak.',
+  'Fallen embers teach more than they should.': 'Sönmüş korlar olması gerekenden fazlasını öğretir.',
+  'The clearing itself leans in to listen.': 'Açıklığın kendisi dinlemek için eğilir.',
+  'Blasts, storms and frozen orbits all reach farther.': 'Patlamalar, fırtınalar ve donmuş yörüngeler daha uzağa ulaşır.',
+  'A second heartbeat under the first.': 'İlkinin altında ikinci bir kalp atışı.',
+  'Fortune and insight walk the same road.': 'Talih ve içgörü aynı yoldan yürür.',
+  'Equipped multishot weapons fire one more projectile per attack.': 'Kuşanılmış çok atışlı silahlar her saldırıda bir mermi fazla fırlatır.',
+  'Only equipped weapons still enabled in your pool answer.': 'Havuzunda hâlâ açık olan kuşanılmış silahlar cevap verir.',
+  'Only equipped tomes still enabled in your pool answer.': 'Havuzunda hâlâ açık olan kuşanılmış tomar cevap verir.',
+  'The forest fights beside you for a breath.': 'Orman bir nefes boyunca senin yanında savaşır.',
+  'Everything you touch grows wider and hungrier.': 'Dokunduğun her şey daha geniş ve daha aç hale gelir.',
+  'The clearing refuses to let you fall tonight.': 'Açıklık bu gece düşmene izin vermiyor.',
+  'Every strike looks for the seam.': 'Her vuruş dikişi arar.'
+};
+
+/* ---- character passive / summary / trait desc in Turkish (names stay English) ---- */
+const CHAR_I18N = {
+  pyre: { passive: 'RNG KUTSAMASI', summary: 'Seviye başına şans · daha nadir teklifler', desc: 'Seviye başına +%1,5 Şans. Daha iyi nadirlik teklifleri ve şans tabanlı etkiler.' },
+  bastion: { passive: 'TAKVİYELİ', summary: 'Seviye başına +%1 zırh', desc: 'Seviye başına +%1 Zırh.' },
+  gale: { passive: 'HIZ ŞEYTANI', summary: 'Hız hasarı besler · darbeler hızı yarıya indirir', desc: 'Seviye başına +%0,7 hasar, her +%1 bonus hareket hızı için +%0,5 hasar; alınan bir darbe yığılmış hızı yarıya indirir.' },
+  titan: { passive: 'ESNEKLİK', summary: 'Engelle & sersemlet · kalıcı hasar yığar', desc: 'Gelen hasarı engeller ve yakındaki düşmanları sersemletir; her esneklik için +%2,5 kalıcı hasar; seviye başına -0,2sn bekleme.' },
+  brute: { passive: 'SAVAŞÇI', summary: 'Seviye başına +%1,5 hasar · dayanıklı kabadayı', desc: 'Seviye başına +%1,5 hasar.' },
+  marksman: { passive: 'KRİTİK OLUR', summary: 'Seviye başına +%1 kritik şansı', desc: 'Seviye başına +%1 Kritik Şansı.' },
+  aegis: { passive: 'KİLİT ALTINA', summary: 'Dikenler yığılır · düşük HP ve kalkansız güçlendirme', desc: 'Seviye başına +2 Diken; HP düştükçe hasar artar; kalkan etkin değilken +%150 Saldırı Hızı.' },
+  archer: { passive: 'STONKS', summary: 'Hasar tutulan altınla ölçeklenir', desc: 'Seviye başına +%1 Altın Kazancı; hasar tutulan altınla ölçeklenir (başlangıçta her 1.000 altın için +%10, yukarılarda azalan getiri).' },
+  crag: { passive: 'MAYMUN TUTUŞU', summary: 'Duvarlara tırmanır · seviye başına +2 maks HP', desc: 'Duvarlara tırmanabilir; seviye başına +2 Maks HP.' },
+  volt: { passive: 'ŞOK EDİCİ', summary: 'Hareket bir şok yükler · seviye başına toplama menzili', desc: 'Hareket elektrikli bir saldırı yükler; seviye başına +%2 Toplama Menzili. Düşme hasarı yok.' },
+  ash: { passive: 'TAM İSABET', summary: 'Düşmanları işaretler · seviye başına +%1 kritik hasarı', desc: 'Rastgele düşmanları işaretler (patlamaları tetikleyebilir); seviye başına +%1 Kritik Hasarı.' },
+  zephyr: { passive: 'SÜZÜLME', summary: 'Süzülme · ekstra zıplama · havada hasar', desc: 'Havada süzülebilir; seviye başına +%1 havada hasar.' },
+  glacier: { passive: 'DAYANIKLI', summary: 'Seviye başına saldırı boyutu · donmuşlara bonus hasar', desc: 'Seviye başına +%0,75 Saldırı Boyutu; donmuş düşman başına +%1,5 hasar.' },
+  blight: { passive: 'VEBA', summary: 'Zehir yığar · zehirlenen ölümler vebayı yayar', desc: 'Seviye başına +%1 Zehir Hasarı; zehirlenen düşmanlar ölünce patlayıp zehir yayar (yarıçap seviyeyle büyür).' },
+  phantom: { passive: 'GÖLGE ADIMI', summary: 'Seviye başına kaçınma · kaçınmalar infaz edebilir', desc: 'Seviye başına +%0,5 Kaçınma; başarılı bir kaçınma düşmanları infaz edebilir.' },
+  crimson: { passive: 'VAMPİRLİK', summary: 'Seviye başına can emişi · vuruşlar iyileştirir', desc: '+%5 Can Emişi, seviye başına +%1 Can Emişi.' },
+  void: { passive: 'KUANTUM XP TEORİSİ', summary: 'Seviye başına XP kazancı · düşme hasarı yok', desc: '+%5 XP Kazancı, seviye başına +%1,5 XP Kazancı; düşme hasarı yok.' },
+  dread: { passive: 'LANET', summary: 'Daha zor düşmanlar · seviye başına daha zengin ödüller', desc: 'Seviye başına +%1 Zorluk: daha zor düşmanlar, daha yüksek ödül potansiyeli.' },
+  jester: { passive: 'GAMBA', summary: 'Her seviye atlamada zar atar', desc: 'Her seviye atlamada rastgele istatistik artışı veya cezası için zar atar.' },
+  harvester: { passive: 'İSTİFÇİ', summary: 'Her 60sn’de bedava ikmal sandığı · süzülme', desc: 'Her 60sn’de bonus bir ikmal sandığı doğurur (seviyeyle 120sn’ye kadar ölçeklenir); hafif havada süzülme.' },
+  duelist: { passive: 'AKIŞ HALİ', summary: 'Seviye başına +%1 saldırı hızı', desc: 'Seviye başına +%1 Saldırı Hızı.' }
+};
+
+const SHRINE_NAME_TR = {
+  c_dmg: 'Kor Damgası', c_atk: 'Hızlanma', c_move: 'Çevik Ayak', c_pick: 'Mıknatıs Tılsımı', c_gold: 'Cep Ganimeti', c_heal: 'Yeşil Öz',
+  r_dmg: 'Savaş Lordu Yemini', r_atk: 'Fırtına Temposu', r_move: 'Bora Adımı', r_crit: 'Avcı İşareti', r_charge: 'Tapınak Bakıcısı', r_vigor: 'Öz Odun', r_xp: 'Alim Mumu', r_pick: 'Mıknatıs Taşı Kalbi',
+  e_area: 'Geniş Ufuk', e_titan: 'Titan Nabzı', e_greed: 'Tüccar Lütfu', e_proj: 'İkiz Atış', e_weapons: 'Silah Yankısı', e_tomes: 'Tomar Yankısı',
+  l_avatar: 'Açıklığın Avatarı', l_expand: 'Büyük Genişleme', l_warden: 'Ölümsüz Bekçi', l_fury: 'Zincirsiz Öfke'
+};
+const GAMBA_NAME_TR = {
+  'SNAKE EYES': 'YILAN GÖZLERİ',
+  'PALE COIN': 'SOLGUN PARA',
+  'LIGHT FEET': 'HAFİF AYAKLAR',
+  'SHARP EDGE': 'KESKİN KENAR',
+  'QUICK HANDS': 'ÇEVİK ELLER',
+  'FATE SMILES': 'KADER GÜLÜMSER'
+};
+
+/* ---- runtime language helpers ---- */
+function t(key, vars) {
+  const pair = I18N[key];
+  let s = pair ? pair[lang === 'tr' ? 1 : 0] : key;
+  if (s == null) s = key;
+  if (vars) {
+    for (const k in vars) s = s.split('{' + k + '}').join(String(vars[k]));
+  }
+  return s;
+}
+function trText(s) {
+  if (lang !== 'tr' || typeof s !== 'string') return s;
+  return Object.prototype.hasOwnProperty.call(TR_EXACT, s) ? TR_EXACT[s] : s;
+}
+function trDesc(s) {
+  if (lang !== 'tr' || typeof s !== 'string') return s;
+  return Object.prototype.hasOwnProperty.call(DESC_TR, s) ? DESC_TR[s] : s;
+}
+const TR_LINE_PHRASE_RULES = Object.keys(TR_LINE_PHRASES)
+  .sort((a, b) => b.length - a.length)
+  .map(en => {
+    const esc = en.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    return [new RegExp('\\b' + esc + '\\b', 'g'), TR_LINE_PHRASES[en]];
+  });
+function trLine(s) {
+  if (lang !== 'tr' || typeof s !== 'string' || !s) return s;
+  if (Object.prototype.hasOwnProperty.call(TR_LINE_EXACT, s)) return TR_LINE_EXACT[s];
+  let out = s;
+  for (const [re, rep] of TR_LINE_RE) out = out.replace(re, rep);
+  for (const [re, rep] of TR_LINE_PHRASE_RULES) out = out.replace(re, rep);
+  return out;
+}
+function rarityLabel(r) { return t('rarity.' + (RARITY[r] ? r : 'common')); }
+function hpBarsLabel(mode) { return mode === 'damaged' ? t('hp.damaged') : mode === 'all' ? t('hp.all') : t('hp.off'); }
+function hintModeLabel(mode) { return mode === 'auto' ? t('hint.auto') : mode === 'on' ? t('hint.on') : t('hint.off'); }
+function boonFxText(k) {
+  if (k === 'proj') {
+    const n = boons.proj | 0;
+    const fmt = lang === 'tr' ? '+{v} EK ATIŞ' : '+{v} EXTRA SHOT{s}';
+    return fmt.split('{v}').join(String(n)).split('{s}').join(n === 1 ? '' : 's');
+  }
+  const v = k === 'hp' ? Math.round(boons[k] || 0) : Math.round((boons[k] || 0) * 100);
+  return t('boonFx.' + k, { v });
+}
+function echoFxText(which) {
+  const n = echoStacks[which] || 0;
+  return t(which === 'weapons' ? 'boonFx.echoWeapons' : 'boonFx.echoTomes', { n, s: n === 1 ? '' : 's' });
+}
+function charTraitTitle(c) {
+  if (lang === 'tr' && c && CHAR_I18N[c.id]) return CHAR_I18N[c.id].passive;
+  return c ? c.traitTitle : '';
+}
+function charCardSummary(c) {
+  if (lang === 'tr' && c && CHAR_I18N[c.id]) return CHAR_I18N[c.id].summary;
+  return c ? c.traitShort : '';
+}
+function charTraitDesc(c) {
+  if (lang === 'tr' && c && CHAR_I18N[c.id]) return CHAR_I18N[c.id].desc;
+  return c ? c.traitDesc : '';
+}
+function shrineBoonName(def) {
+  if (lang === 'tr' && def && SHRINE_NAME_TR[def.id]) return SHRINE_NAME_TR[def.id];
+  return def ? def.name : '';
+}
+function gambaName(g) {
+  if (!g) return '';
+  if (lang === 'tr' && GAMBA_NAME_TR[g.name]) return GAMBA_NAME_TR[g.name];
+  return g.name;
+}
+
+function readStoredLang() {
+  try {
+    const raw = storedWithLegacy('kappabonk_settings_v1');
+    if (raw) {
+      const o = JSON.parse(raw);
+      if (o && o.language === 'tr') return 'tr';
+    }
+  } catch (e) { /* storage blocked — default en */ }
+  return 'en';
+}
+let lang = readStoredLang();
+
+/* ---- static DOM localization ---- */
+const I18N_SKIP_IDS = [
+  'char-cards', 'char-chip', 'chip-char-name', 'chip-char-trait', 'xp-text', 'lvl-badge', 'wave-chip',
+  'boss-bar', 'boss-name', 'boss-hp', 'timer', 'buff-bar', 'gold-val', 'kill-val', 'curse-val', 'curse-counter',
+  'btn-chest', 'chest-label', 'chest-cost', 'loadout-badge', 'weapon-slots', 'tome-slots', 'item-bar', 'loadout-tooltip',
+  'world-shrines-left', 'world-shrines-total', 'world-chests-left', 'world-chests-total', 'world-curse-val', 'world-curse-shrines',
+  'channel-label', 'channel-pct', 'chest-prompt-text', 'curse-prompt-text', 'floor-hint', 'menu-best', 'btn-menu-pool',
+  'cards', 'shrine-cards', 'chest-reward', 'chest-sub', 'chest-hint', 'lvl-heading', 'lvl-sub',
+  'stats-grid', 'stats-loadout', 'stats-boons', 'stats-char-sub', 'stats-loadout-sub', 'stats-boons-sub',
+  'go-char', 'go-time', 'go-kills', 'go-level', 'go-gold', 'go-best',
+  'pool-count', 'pool-weapons', 'pool-tomes', 'pool-w-count', 'pool-t-count', 'pool-msg',
+  'set-lang', 'master-val', 'sfx-val', 'shake-val', 'hpbars-val', 'hint-val', 'minimap-opacity-val',
+  'set-mute', 'set-dmg', 'set-minimap', 'btn-minimap', 'btn-hp', 'btn-mute', 'btn-pause-mute', 'dmg-layer'
+];
+const I18N_SKIP_SEL = I18N_SKIP_IDS.map(id => '#' + id).join(',');
+const TR_HTML_ORIG = new WeakMap();
+const TR_TEXT_ORIG = new WeakMap();
+const TR_ATTR_ORIG = new WeakMap();
+const TR_ATTRS = ['title', 'aria-label', 'placeholder'];
+
+function applyStaticTranslations() {
+  const tr = lang === 'tr';
+  document.querySelectorAll('[data-tr]').forEach(node => {
+    if (!TR_HTML_ORIG.has(node)) TR_HTML_ORIG.set(node, node.innerHTML);
+    const want = tr ? node.getAttribute('data-tr') : TR_HTML_ORIG.get(node);
+    if (node.innerHTML !== want) node.innerHTML = want;
+  });
+  if (!document.body) return;
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {
+    acceptNode(node) {
+      const p = node.parentElement;
+      if (!p) return NodeFilter.FILTER_REJECT;
+      const raw = node.nodeValue;
+      if (!raw || !raw.trim()) return NodeFilter.FILTER_REJECT;
+      if (p.closest('script,style,svg,canvas,noscript,textarea,kbd')) return NodeFilter.FILTER_REJECT;
+      if (p.closest('[data-tr]')) return NodeFilter.FILTER_REJECT;
+      if (p.closest(I18N_SKIP_SEL)) return NodeFilter.FILTER_REJECT;
+      return NodeFilter.FILTER_ACCEPT;
+    }
+  });
+  let n;
+  while ((n = walker.nextNode())) {
+    if (tr) {
+      const raw = n.nodeValue, trimmed = raw.trim();
+      if (Object.prototype.hasOwnProperty.call(TR_EXACT, trimmed)) {
+        if (!TR_TEXT_ORIG.has(n)) TR_TEXT_ORIG.set(n, raw);
+        const at = raw.indexOf(trimmed);
+        n.nodeValue = raw.slice(0, at) + TR_EXACT[trimmed] + raw.slice(at + trimmed.length);
+      }
+    } else if (TR_TEXT_ORIG.has(n)) {
+      n.nodeValue = TR_TEXT_ORIG.get(n);
+    }
+  }
+  const attrEls = document.body.querySelectorAll('[title],[aria-label],[placeholder]');
+  for (const elem of attrEls) {
+    if (elem.closest('script,style,svg,noscript,textarea,kbd,[data-tr]')) continue;
+    if (elem.closest(I18N_SKIP_SEL)) continue;
+    let store = TR_ATTR_ORIG.get(elem);
+    for (const attr of TR_ATTRS) {
+      if (!elem.hasAttribute(attr)) continue;
+      const cur = elem.getAttribute(attr);
+      if (tr) {
+        if (!store) { store = {}; TR_ATTR_ORIG.set(elem, store); }
+        if (!(attr in store)) store[attr] = cur;
+        const trimmed = cur.trim();
+        if (Object.prototype.hasOwnProperty.call(TR_EXACT, trimmed)) elem.setAttribute(attr, TR_EXACT[trimmed]);
+      } else if (store && attr in store) {
+        elem.setAttribute(attr, store[attr]);
+      }
+    }
+  }
+}
+
+/* ---- language switch + full re-localization ---- */
+function setLanguage(next) {
+  const v = next === 'tr' ? 'tr' : 'en';
+  lang = v;
+  settings.language = v;
+  saveSettings();
+  applyLanguage();
+}
+
+function applyLanguage() {
+  lang = settings && settings.language === 'tr' ? 'tr' : 'en';
+  document.documentElement.lang = lang;
+  document.title = t('app.title');
+  applyStaticTranslations();
+
+  // UI caches hold rendered strings — clear so every dynamic label re-emits in the active language.
+  uiCache.timer = ''; uiCache.wave = -1; uiCache.bossName = ''; uiCache.bossHp = '';
+  uiCache.dash = -1; uiCache.dashReady = null; uiCache.itemBarSig = '';
+  uiCache.chestPromptKey = ''; uiCache.loadoutBadge = ''; uiCache.loadoutTipId = '';
+  uiCache.cursePromptKey = ''; uiCache.curseCount = -1; uiCache.heroHintId = '';
+  uiCache.chestLabel = ''; uiCache.chestTitle = ''; uiCache.chestCost = -1;
+  uiCache.chestDisabled = null; uiCache.chestOpening = null; uiCache.hintShown = null;
+
+  refreshSettingsUI();
+  applyHpBarsMode(settings.hpBars, false);
+  syncMuteUI();
+  applyMinimapSettings();
+  updatePoolUI();
+  updateBestUI();
+
+  if (el.floorHint) el.floorHint.textContent = t('hint.base');
+  updateFloorHint(true);
+  updateXPUI();
+  updateTimerUI();
+  updateCurseUI();
+  updateWorldHud();
+  renderLoadoutHud();
+  updateBuffUI();
+
+  if (el.itemBar) el.itemBar.setAttribute('aria-label', lang === 'tr' ? 'Eşyalar' : 'Items');
+  if (el.worldHud) el.worldHud.setAttribute('aria-label', lang === 'tr' ? 'Dünya sayaçları' : 'World counters');
+  if (el.channelLabel) el.channelLabel.textContent = t('shrine.channel');
+  if (el.cursePromptText) el.cursePromptText.textContent = t('curse.prompt');
+  const curseTag = el.curseCounter && el.curseCounter.querySelector('.curse-tag');
+  if (curseTag) curseTag.textContent = t('curse.tag');
+  if (el.btnMenuPool) {
+    el.btnMenuPool.title = t('pool.menuTitle');
+    el.btnMenuPool.textContent = t('pool.menuBtn', {
+      on: ITEM_IDS.weapons.filter(id => itemOn('weapons', id)).length + ITEM_IDS.tomes.filter(id => itemOn('tomes', id)).length,
+      total: ITEM_IDS.weapons.length + ITEM_IDS.tomes.length
+    });
+  }
+  if (el.setLang) el.setLang.setAttribute('aria-label', lang === 'tr' ? 'Dil' : 'Language');
+
+  updateChestPrompt();
+  chestOverlayTexts();
+  updateChestButtonUI();
+
+  buildCharCards();
+  applyCharacterVisuals();
+  if (state === 'levelup' && run.cardChoices) renderCardChoices();
+  if (shrineDraft) renderShrineCards();
+  if (state === 'stats') renderStatsOverlay();
+  if (state === 'gameover') renderGameOverBest();
+}
+
 async function loadThree(){
   const urls = [
     'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js',
@@ -1178,7 +2014,7 @@ let THREE;
 try { THREE = await loadThree(); }
 catch (e) {
   const b = document.getElementById('boot');
-  b.innerHTML = '<div style="color:#ff5a6e">COULD NOT LOAD THREE.JS</div><small>This game pulls three.js from a CDN.<br>Check your internet connection and refresh.</small>';
+  b.innerHTML = `<div style="color:#ff5a6e">${t('boot.threeTitle')}</div><small>${t('boot.threeBody')}</small>`;
   throw e;
 }
 
@@ -3930,7 +4766,7 @@ function updateItemUI() {
     if (n <= 0) continue;
     const r = RARITY[def.rarity] || RARITY.common;
     // Focusable chip: rarity border + stack badge; the tooltip reads the live stack count on hover/focus.
-    parts.push(`<button type="button" class="item-chip rarity-${def.rarity}" data-id="${def.id}" data-rarity="${def.rarity}" data-stack="${n}" style="--rc:${r.color};--ic:${r.color}" aria-label="${def.name} ×${n} · ${r.label}"><span class="item-ic"><svg class="ic"><use href="#${def.icon}"/></svg></span><span class="item-name">${def.name}</span><span class="item-count">×${n}</span></button>`);
+    parts.push(`<button type="button" class="item-chip rarity-${def.rarity}" data-id="${def.id}" data-rarity="${def.rarity}" data-stack="${n}" style="--rc:${r.color};--ic:${r.color}" aria-label="${def.name} ×${n} · ${rarityLabel(def.rarity)}"><span class="item-ic"><svg class="ic"><use href="#${def.icon}"/></svg></span><span class="item-name">${def.name}</span><span class="item-count">×${n}</span></button>`);
   }
   const sig = parts.join('');
   if (uiCache.itemBarSig !== sig) {
@@ -3943,22 +4779,22 @@ function updateItemUI() {
 }
 
 const ITEM_PREVIEW_FMT = {
-  maxHp: v => `+${Math.round(v)} MAX HP`,
-  dmgMul: v => `+${fmtItemPct(v)} DAMAGE`,
-  atkSpeedMul: v => `+${fmtItemPct(v)} ATTACK SPEED`,
-  moveMul: v => `+${fmtItemPct(v)} MOVE SPEED`,
-  critChance: v => `+${fmtItemPct(v, 1)} CRIT CHANCE`,
-  xpMul: v => `+${fmtItemPct(v)} XP GAIN`,
-  hpRegen: v => `+${Math.round(v * 10) / 10} HP/S REGEN`,
-  killGoldMul: v => `+${fmtItemPct(v)} KILL GOLD`,
-  freezeChance: v => `+${fmtItemPct(v, 1)} FREEZE CHANCE`,
-  freezeDur: v => `+${Math.round(v * 100) / 100}s FREEZE`,
-  freeOpenChance: v => `+${fmtItemPct(v, 1)} FREE CHEST`,
-  bigDmgMul: v => `+${fmtItemPct(v)} BOSS/ELITE DAMAGE`,
-  firstStrikeMul: v => `+${fmtItemPct(v)} FIRST-STRIKE DAMAGE`,
-  evasion: v => `+${fmtItemPct(v, 1)} DODGE CHANCE`,
-  luck: v => `+${fmtItemPct(v)} LUCK`,
-  venomChance: v => `+${fmtItemPct(v, 1)} POISON CHANCE`
+  maxHp: v => t('itemPrev.maxHp', { v: Math.round(v) }),
+  dmgMul: v => t('itemPrev.dmgMul', { v: fmtItemPct(v) }),
+  atkSpeedMul: v => t('itemPrev.atkSpeedMul', { v: fmtItemPct(v) }),
+  moveMul: v => t('itemPrev.moveMul', { v: fmtItemPct(v) }),
+  critChance: v => t('itemPrev.critChance', { v: fmtItemPct(v, 1) }),
+  xpMul: v => t('itemPrev.xpMul', { v: fmtItemPct(v) }),
+  hpRegen: v => t('itemPrev.hpRegen', { v: Math.round(v * 10) / 10 }),
+  killGoldMul: v => t('itemPrev.killGoldMul', { v: fmtItemPct(v) }),
+  freezeChance: v => t('itemPrev.freezeChance', { v: fmtItemPct(v, 1) }),
+  freezeDur: v => t('itemPrev.freezeDur', { v: Math.round(v * 100) / 100 }),
+  freeOpenChance: v => t('itemPrev.freeOpenChance', { v: fmtItemPct(v, 1) }),
+  bigDmgMul: v => t('itemPrev.bigDmgMul', { v: fmtItemPct(v) }),
+  firstStrikeMul: v => t('itemPrev.firstStrikeMul', { v: fmtItemPct(v) }),
+  evasion: v => t('itemPrev.evasion', { v: fmtItemPct(v, 1) }),
+  luck: v => t('itemPrev.luck', { v: fmtItemPct(v) }),
+  venomChance: v => t('itemPrev.venomChance', { v: fmtItemPct(v, 1) })
 };
 function previewItemLines(def) {
   if (!def) return [];
@@ -4087,7 +4923,7 @@ function titanBlock(sx, sz) {
   spawnRing(player.x, gy + 0.2, player.z, { r0: 0.5, r1: radius, life: 0.4, color: 0xffd23e, op: 0.95 });
   spawnRing(player.x, gy + 0.22, player.z, { r0: 0.3, r1: radius * 0.6, life: 0.3, color: 0xffffff, op: 0.85 });
   burst(player.x, gy + player.jumpY + 1.1, player.z, 16, [0xffd23e, 0xffb347, 0xffffff], 7, 0.22, 0.5, 10, 3);
-  spawnDamage(player.x, gy + player.jumpY + 2.5, player.z, 'BLOCK', 'gold', 0.95);
+  spawnDamage(player.x, gy + player.jumpY + 2.5, player.z, t('popup.block'), 'gold', 0.95);
   Sfx.thunder(); addShake(0.25); hitstop = Math.max(hitstop, 0.04); punchFov(1.5);
   weaponProcPulse('block', 0xffd23e);
   triggerRig('stomp', 0xffd23e);
@@ -4344,7 +5180,7 @@ function damagePlayer(amount, sx, sz, src) {
   // Evasion roll; Phantom's dodge can execute the attacker.
   if (stats.evasion > 0 && Math.random() < stats.evasion) {
     player.iframes = 0.42;
-    spawnDamage(player.x, player.groundY + player.jumpY + 2.35, player.z, 'DODGE', 'cyan', 0.8);
+    spawnDamage(player.x, player.groundY + player.jumpY + 2.35, player.z, t('popup.dodge'), 'cyan', 0.8);
     Sfx.tone({ f: 520, f2: 880, type: 'sine', dur: 0.1, vol: 0.05 });
     if (ch.id === 'phantom' && src && !src.dead) {
       const roll = Math.random() < Math.min(0.5, 0.25 + 0.01 * run.level);
@@ -4352,7 +5188,7 @@ function damagePlayer(amount, sx, sz, src) {
         const gy = player.groundY + player.jumpY;
         spawnSlash(player.x, gy + 1.05, player.z, player.facing, src.radius + 3, 0xa970ff);
         spawnLightning(player.x, gy + 1.2, player.z, src.x, src.groundY + src.hitY, src.z, 0xa970ff, 0.16, 1.2, 0.4);
-        spawnDamage(src.x, src.groundY + src.h + 0.3, src.z, 'EXECUTE', 'crit', 0.9);
+        spawnDamage(src.x, src.groundY + src.h + 0.3, src.z, t('popup.execute'), 'crit', 0.9);
         if (src.boss) damageEnemy(src, src.maxHp * 0.08 + 18 + 8 * run.level, { cls: 'crit', crit: false });
         else damageEnemy(src, src.hp + 1, { cls: 'crit', crit: false, silent: true });
         Sfx.crit(); addShake(0.2);
@@ -4366,7 +5202,7 @@ function damagePlayer(amount, sx, sz, src) {
     const absorbed = Math.min(player.shield, dmg);
     player.shield -= absorbed; dmg -= absorbed;
     player.shieldT = 3.5; player.shieldFlash = 1;
-    spawnDamage(player.x, player.groundY + player.jumpY + 2.35, player.z, 'SHIELD -' + Math.round(absorbed), 'cyan', 0.8);
+    spawnDamage(player.x, player.groundY + player.jumpY + 2.35, player.z, t('popup.shield', { n: Math.round(absorbed) }), 'cyan', 0.8);
     spawnRing(player.x, player.groundY + player.jumpY + 0.2, player.z, { r0: 0.4, r1: 2.0, life: 0.28, color: 0x6ee6ff, op: 0.85 });
     updateHpUI(true);
     if (dmg <= 0) { player.iframes = 0.35; Sfx.hit(); return; }
@@ -4758,7 +5594,7 @@ function rollDie(forceFace) {
   for (const k in g.mods) mods[k] = clamp((mods[k] || 0) + g.mods[k], -0.25, 0.6);
   recomputeStats(false);
   const gy = player.groundY + player.jumpY;
-  spawnDamage(player.x, gy + 3.3, player.z, 'DIE ' + face + ' · ' + g.name, g.color, 1.35);
+  spawnDamage(player.x, gy + 3.3, player.z, t('popup.die', { face, name: gambaName(g) }), g.color, 1.35);
   spawnRing(player.x, gy + 0.22, player.z, { r0: 0.5, r1: 3.4, life: 0.4, color: 0xffd23e, op: 0.9 });
   burst(player.x, gy + 1.3, player.z, 10, [0xffd23e, 0x8c3dff, 0xffffff], 5, 0.2, 0.5, 8, 2.6);
   Sfx.boon();
@@ -6395,13 +7231,13 @@ const el = {
   setMaster: $('set-master'), masterVal: $('master-val'), setMute: $('set-mute'), setSfx: $('set-sfx'), sfxVal: $('sfx-val'),
   setShake: $('set-shake'), shakeVal: $('shake-val'), setDmg: $('set-dmg'), setHpbars: $('set-hpbars'), hpbarsVal: $('hpbars-val'),
   setHint: $('set-hint'), hintVal: $('hint-val'), btnSettingsReset: $('btn-settings-reset'), btnSettingsClose: $('btn-settings-close'),
-  setMinimap: $('set-minimap'), setMinimapOpacity: $('set-minimap-opacity'), minimapOpacityVal: $('minimap-opacity-val')
+  setMinimap: $('set-minimap'), setMinimapOpacity: $('set-minimap-opacity'), minimapOpacityVal: $('minimap-opacity-val'), setLang: $('set-lang')
 };
 const uiCache = { kills: -1, wave: -1, timer: '', dash: -1, dashReady: null, bossName: '', bossHp: '', hintShown: null, heroHintId: '', lastShield: -1, itemBarSig: '', chestPromptKey: '', loadoutBadge: '', loadoutTipId: '', cursePromptKey: '', curseCount: -1 };
 
 function updateXPUI() {
   el.xpFill.style.width = clamp(run.xp / run.xpNeed, 0, 1) * 100 + '%';
-  el.lvlBadge.textContent = 'LV ' + run.level;
+  el.lvlBadge.textContent = t('hud.lv', { n: run.level });
   el.xpText.textContent = `${Math.floor(run.xp)} / ${run.xpNeed} XP`;
 }
 function updateGoldUI() { el.goldVal.textContent = run.gold; updateChestButtonUI(); }
@@ -6410,7 +7246,7 @@ function updateTimerUI() {
   const tm = fmtTime(run.time);
   if (tm !== uiCache.timer) { uiCache.timer = tm; el.timer.textContent = tm; }
   const wave = 1 + Math.floor(run.time / 25);
-  if (wave !== uiCache.wave) { uiCache.wave = wave; el.waveChip.innerHTML = `WAVE <b>${wave}</b>`; }
+  if (wave !== uiCache.wave) { uiCache.wave = wave; el.waveChip.innerHTML = t('hud.wave', { n: wave }); }
 }
 function updateHpUI(forceShield = false) {
   const pct = clamp(player.hp / player.maxHp, 0, 1) * 100;
@@ -6476,8 +7312,7 @@ function applyHpBarsMode(mode = settings.hpBars, persist = true) {
   if (el.btnHp) {
     el.btnHp.classList.toggle('off', !hpBarsOn);
     el.btnHp.setAttribute('aria-pressed', hpBarsOn ? 'true' : 'false');
-    const label = mode === 'damaged' ? 'DAMAGED ONLY' : mode === 'all' ? 'ALL' : 'OFF';
-    el.btnHp.title = 'Enemy HP bars: ' + label + ' (H)';
+    el.btnHp.title = t('hp.title', { label: hpBarsLabel(mode) });
   }
   refreshSettingsUI();
 }
@@ -6592,7 +7427,7 @@ window.addEventListener('resize', resizeEnemyBars);
 resizeEnemyBars();
 applyHpBarsMode(settings.hpBars, false);
 function slotHTML(def, level, kind, muted = false) {
-  return `<div class="slot ${kind}${muted ? ' muted' : ''}" style="--slot-color:${def.color}" title="${def.name}${muted ? ' — PAUSED (pool OFF)' : ''}">${muted ? '<span class="slot-off">OFF</span>' : ''}<svg class="ic"><use href="#${def.icon}"/></svg><span class="slot-lv">${level}</span></div>`;
+  return `<div class="slot ${kind}${muted ? ' muted' : ''}" style="--slot-color:${def.color}" title="${def.name}${muted ? t('slot.paused') : ''}">${muted ? `<span class="slot-off">${t('slot.off')}</span>` : ''}<svg class="ic"><use href="#${def.icon}"/></svg><span class="slot-lv">${level}</span></div>`;
 }
 function emptySlotHTML(kind) {
   return `<div class="slot ${kind} empty" aria-hidden="true"></div>`;
@@ -6619,7 +7454,7 @@ function loadoutCounts() {
 }
 function updateLoadoutCounts() {
   const c = loadoutCounts();
-  const badge = `W:${c.weapons} T:${c.tomes} I:${c.items}`;
+  const badge = t('loadout.badge', { w: c.weapons, t: c.tomes, i: c.items });
   if (uiCache.loadoutBadge !== badge) {
     uiCache.loadoutBadge = badge;
     if (el.loadoutBadge) el.loadoutBadge.textContent = badge;
@@ -6646,9 +7481,8 @@ function loadoutTooltipHTML(id) {
   const def = ITEM_REGISTRY.get(id);
   const n = itemStackOf(id);
   if (!def || n <= 0) return '';
-  const r = RARITY[def.rarity] || RARITY.common;
-  const lines = (def.lines(n) || []).map(l => `<span class="lp-tip-line">${l}</span>`).join('');
-  return `<div class="lp-tip-head"><span class="lp-tip-name">${def.name}</span><span class="lp-tip-rarity">${r.label}</span></div><div class="lp-tip-stack">STACK ×${n}</div>${lines ? `<div class="lp-tip-lines">${lines}</div>` : ''}${def.desc ? `<div class="lp-tip-desc">${def.desc}</div>` : ''}`;
+  const lines = (def.lines(n) || []).map(l => `<span class="lp-tip-line">${trLine(l)}</span>`).join('');
+  return `<div class="lp-tip-head"><span class="lp-tip-name">${def.name}</span><span class="lp-tip-rarity">${rarityLabel(def.rarity)}</span></div><div class="lp-tip-stack">${t('item.stack', { n })}</div>${lines ? `<div class="lp-tip-lines">${lines}</div>` : ''}${def.desc ? `<div class="lp-tip-desc">${trDesc(def.desc)}</div>` : ''}`;
 }
 function positionLoadoutTooltip(chip) {
   const tip = el.loadoutTooltip;
@@ -6745,8 +7579,8 @@ function poolRowHTML(kind, id, def) {
   const on = itemOn(kind, id);
   const sig = kind === 'weapons' && id === currentChar.weapon;
   const locked = poolLocked();
-  const pill = on ? (sig ? 'SIG ON' : 'ON') : 'OFF';
-  return `<button type="button" class="pool-row${on ? '' : ' off'}${sig ? ' sig' : ''}${locked ? ' locked' : ''}" data-kind="${kind}" data-id="${id}" role="switch" aria-checked="${on}" style="--pr:${def.color}" title="${locked ? POOL_LOCK_MSG : def.name + ' — ' + def.desc}"><span class="pr-ic"><svg class="ic"><use href="#${def.icon}"/></svg></span><span class="pr-name">${def.name.toUpperCase()}</span><span class="pool-pill">${pill}</span></button>`;
+  const pill = on ? (sig ? t('pool.sigOn') : t('pool.on')) : t('pool.off');
+  return `<button type="button" class="pool-row${on ? '' : ' off'}${sig ? ' sig' : ''}${locked ? ' locked' : ''}" data-kind="${kind}" data-id="${id}" role="switch" aria-checked="${on}" style="--pr:${def.color}" title="${locked ? t('pool.lockMsg') : def.name + ' — ' + trDesc(def.desc)}"><span class="pr-ic"><svg class="ic"><use href="#${def.icon}"/></svg></span><span class="pr-name">${def.name.toUpperCase()}</span><span class="pool-pill">${pill}</span></button>`;
 }
 function updatePoolUI() {
   if (!el.poolWeapons) return;
@@ -6757,8 +7591,11 @@ function updatePoolUI() {
   const tOn = ITEM_IDS.tomes.filter(id => itemOn('tomes', id)).length;
   el.poolWCount.textContent = `${wOn}/${ITEM_IDS.weapons.length}`;
   el.poolTCount.textContent = `${tOn}/${ITEM_IDS.tomes.length}`;
-  el.poolCount.textContent = `${wOn + tOn}/${ITEM_IDS.weapons.length + ITEM_IDS.tomes.length} ON`;
-  if (el.btnMenuPool) el.btnMenuPool.textContent = `WEAPONS & TOMES · ${wOn + tOn}/${ITEM_IDS.weapons.length + ITEM_IDS.tomes.length} ▾`;
+  el.poolCount.textContent = t('pool.count', { on: wOn + tOn, total: ITEM_IDS.weapons.length + ITEM_IDS.tomes.length });
+  if (el.btnMenuPool) {
+    el.btnMenuPool.textContent = t('pool.menuBtn', { on: wOn + tOn, total: ITEM_IDS.weapons.length + ITEM_IDS.tomes.length });
+    el.btnMenuPool.title = t('pool.menuTitle');
+  }
   if (el.poolLock) el.poolLock.classList.toggle('show', locked);
   if (el.poolDrawer) el.poolDrawer.classList.toggle('locked', locked);
 }
@@ -6772,15 +7609,15 @@ function syncTogglesToRun() {
 }
 function togglePoolItem(kind, id) {
   if (!ITEM_IDS[kind] || !ITEM_IDS[kind].includes(id)) return;
-  if (poolLocked()) { poolFeedback(POOL_LOCK_MSG); Sfx.deny(); return; }
+  if (poolLocked()) { poolFeedback(t('pool.lockMsg')); Sfx.deny(); return; }
   if (kind === 'weapons' && id === currentChar.weapon) {
-    poolFeedback('SIGNATURE WEAPON STAYS ENABLED');
+    poolFeedback(t('pool.sigStays'));
     Sfx.deny();
     return;
   }
   const on = itemOn(kind, id);
   if (on && enabledPoolCount() <= POOL_MIN_ENABLED) {
-    poolFeedback(POOL_MIN_MSG);
+    poolFeedback(t('pool.minMsg'));
     Sfx.deny();
     return;
   }
@@ -6791,23 +7628,23 @@ function togglePoolItem(kind, id) {
   Sfx.select();
 }
 function setPoolTogglesAll(on) {
-  if (poolLocked()) { poolFeedback(POOL_LOCK_MSG); Sfx.deny(); return; }
+  if (poolLocked()) { poolFeedback(t('pool.lockMsg')); Sfx.deny(); return; }
   for (const kind of ['weapons', 'tomes']) for (const id of ITEM_IDS[kind]) itemToggles[kind][id] = on;
   enforcePoolRules({ persist: false });
   savePoolToggles();
   updatePoolUI();
   syncTogglesToRun();
-  poolFeedback(on ? 'ALL ITEMS ENABLED' : 'MINIMUM 8 ITEMS KEPT ENABLED');
+  poolFeedback(t(on ? 'pool.allOnMsg' : 'pool.minMsgShort'));
   Sfx.select();
 }
 function resetPoolToggles() {
-  if (poolLocked()) { poolFeedback(POOL_LOCK_MSG); Sfx.deny(); return; }
+  if (poolLocked()) { poolFeedback(t('pool.lockMsg')); Sfx.deny(); return; }
   itemToggles = defaultToggles();
   enforcePoolRules({ persist: false });
   try { localStorage.removeItem(POOL_STORE_KEY); } catch (e) { /* storage blocked */ }
   updatePoolUI();
   syncTogglesToRun();
-  poolFeedback('POOL RESET · ALL ITEMS ON');
+  poolFeedback(t('pool.resetMsg'));
   Sfx.select();
 }
 function setPoolExpanded(open) {
@@ -6833,11 +7670,11 @@ function charIndex() { return Math.max(0, CHARACTERS.indexOf(currentChar)); }
 function buildCharCards() {
   el.charCards.innerHTML = CHARACTERS.map(c => {
     const w = WEAPON_MAP[c.weapon] ?? { icon: '⚔', name: c.weapon || 'Weapon', color: '#b8c0cf', rarityNew: 'common' };
-    return `<button type="button" class="char-card" data-char="${c.id}" style="--accent:${c.accent}" title="${c.traitTitle} — ${c.traitDesc}" aria-pressed="false">
+    return `<button type="button" class="char-card" data-char="${c.id}" style="--accent:${c.accent}" title="${charTraitTitle(c)} — ${charTraitDesc(c)}" aria-pressed="false">
       <div class="cc-ic"><svg class="ic"><use href="#${c.icon}"/></svg></div>
       <div class="cc-name">${c.name.toUpperCase()}</div>
       <div class="cc-weapon"><svg class="ic"><use href="#${w.icon}"/></svg>${w.name.toUpperCase()}</div>
-      <div class="cc-trait">${c.traitShort}</div>
+      <div class="cc-trait">${charCardSummary(c)}</div>
     </button>`;
   }).join('');
 }
@@ -6855,14 +7692,14 @@ function applyCharacterVisuals() {
     el.charChip.style.setProperty('--accent', c.accent);
     el.chipCharUse.setAttribute('href', '#' + c.icon);
     el.chipCharName.textContent = c.name.toUpperCase();
-    el.chipCharTrait.textContent = c.traitTitle + ' · ' + c.traitShort;
+    el.chipCharTrait.textContent = charTraitTitle(c) + ' · ' + charCardSummary(c);
   }
   if (el.goChar) {
     el.goChar.style.setProperty('--accent', c.accent);
     el.goCharIcon.setAttribute('href', '#' + c.icon);
     el.goCharName.textContent = c.name.toUpperCase();
-    el.goCharWeapon.textContent = 'SIGNATURE · ' + w.name.toUpperCase();
-    el.goCharTrait.innerHTML = `<b>${c.traitTitle}</b> · ${c.traitDesc}`;
+    el.goCharWeapon.textContent = t('char.signature', { name: w.name.toUpperCase() });
+    el.goCharTrait.innerHTML = t('char.traitFull', { title: charTraitTitle(c), desc: charTraitDesc(c) });
   }
   if (player.mesh) player.mesh.geometry = playerGeoFor(c);
   if (typeof syncHeroRig === 'function') syncHeroRig();
@@ -6911,11 +7748,11 @@ function buildChoices() {
   return choices;
 }
 function describeChoice(c) {
-  if (c.type === 'weapon_new') { const d = WEAPONS[c.id]; return { name: d.name, icon: d.icon, rarity: c.rarity, isNew: true, levelText: 'NEW WEAPON · LV 1', lines: d.newLines, desc: d.desc }; }
-  if (c.type === 'weapon_up') { const d = WEAPONS[c.id]; return { name: d.name, icon: d.icon, rarity: c.rarity, isNew: false, levelText: `LV ${c.level - 1} → LV ${c.level}`, lines: d.lines(c.level), desc: d.desc }; }
-  if (c.type === 'tome_new') { const d = TOMES[c.id]; return { name: d.name, icon: d.icon, rarity: c.rarity, isNew: true, levelText: 'NEW TOME · LV 1', lines: d.newLines, desc: d.desc }; }
-  if (c.type === 'tome_up') { const d = TOMES[c.id]; return { name: d.name, icon: d.icon, rarity: c.rarity, isNew: false, levelText: `LV ${c.level - 1} → LV ${c.level}`, lines: d.lines(c.level), desc: d.desc }; }
-  return { name: 'Blessing of the Clearing', icon: 'ic-blessing', rarity: 'legendary', isNew: false, levelText: 'MOMENT OF RESPITE', lines: ['HEAL 40% MAX HP', '+30 GOLD'], desc: 'The forest grants one breath before the hunt resumes.' };
+  if (c.type === 'weapon_new') { const d = WEAPONS[c.id]; return { name: d.name, icon: d.icon, rarity: c.rarity, isNew: true, levelText: t('choice.newWeapon'), lines: d.newLines, desc: trDesc(d.desc) }; }
+  if (c.type === 'weapon_up') { const d = WEAPONS[c.id]; return { name: d.name, icon: d.icon, rarity: c.rarity, isNew: false, levelText: t('choice.lvUp', { a: c.level - 1, b: c.level }), lines: d.lines(c.level), desc: trDesc(d.desc) }; }
+  if (c.type === 'tome_new') { const d = TOMES[c.id]; return { name: d.name, icon: d.icon, rarity: c.rarity, isNew: true, levelText: t('choice.newTome'), lines: d.newLines, desc: trDesc(d.desc) }; }
+  if (c.type === 'tome_up') { const d = TOMES[c.id]; return { name: d.name, icon: d.icon, rarity: c.rarity, isNew: false, levelText: t('choice.lvUp', { a: c.level - 1, b: c.level }), lines: d.lines(c.level), desc: trDesc(d.desc) }; }
+  return { name: t('choice.respiteName'), icon: 'ic-blessing', rarity: 'legendary', isNew: false, levelText: t('choice.respite'), lines: [t('choice.respiteLine0'), t('choice.respiteLine1')], desc: t('choice.respiteDesc') };
 }
 function openLevelUp() {
   if (state !== 'playing') return;
@@ -6926,23 +7763,26 @@ function openLevelUp() {
   addShake(0.12);
   showCardChoices();
 }
-function showCardChoices() {
-  run.cardChoices = buildChoices();
-  el.lvlHeading.textContent = run.pendingLevelUps > 1 ? `LEVEL UP! ×${run.pendingLevelUps}` : 'LEVEL UP!';
-  el.lvlSub.textContent = `LEVEL ${run.level} · CHOOSE A BLESSING`;
-  el.cards.innerHTML = run.cardChoices.map((c, i) => {
+function renderCardChoices(choices = run.cardChoices || []) {
+  el.lvlHeading.textContent = run.pendingLevelUps > 1 ? t('levelup.headingN', { n: run.pendingLevelUps }) : t('levelup.heading');
+  el.lvlSub.textContent = t('levelup.sub', { n: run.level });
+  el.cards.innerHTML = choices.map((c, i) => {
     const d = describeChoice(c), r = RARITY[d.rarity];
     return `<div class="lvl-card" data-idx="${i}" style="--rc:${r.color};--i:${i}">
-      <div class="card-top"><span class="card-rarity">${r.label}</span><span class="card-key">${i + 1}</span></div>
+      <div class="card-top"><span class="card-rarity">${rarityLabel(d.rarity)}</span><span class="card-key">${i + 1}</span></div>
       <div class="card-icon" style="color:${r.color}"><svg class="ic"><use href="#${d.icon}"/></svg></div>
       <div class="card-name">${d.name}</div>
       <div class="card-level ${d.isNew ? 'new' : ''}">${d.levelText}</div>
-      <div class="card-stats">${d.lines.map(l => `<div class="card-stat">${l}</div>`).join('')}</div>
+      <div class="card-stats">${d.lines.map(l => `<div class="card-stat">${trLine(l)}</div>`).join('')}</div>
       <div class="card-desc">${d.desc}</div>
     </div>`;
   }).join('');
   // re-trigger entrance animation
   el.cards.querySelectorAll('.lvl-card').forEach((c, i) => { c.style.animation = 'none'; void c.offsetWidth; c.style.animation = ''; });
+}
+function showCardChoices() {
+  run.cardChoices = buildChoices();
+  renderCardChoices(run.cardChoices);
 }
 function applyChoice(c) {
   if (c.type === 'weapon_new') {
@@ -6963,11 +7803,11 @@ function applyChoice(c) {
   } else if (c.type === 'weapon_up') {
     const w = player.weapons.find(w => w.id === c.id);
     if (w) w.level = c.level;
-    spawnDamage(player.x, gy + 3.0, player.z, WEAPONS[c.id].name + ' LV ' + c.level, 'gold', 1.05);
+    spawnDamage(player.x, gy + 3.0, player.z, t('nameLv', { name: WEAPONS[c.id].name, n: c.level }), 'gold', 1.05);
   } else if (c.type === 'tome_new' || c.type === 'tome_up') {
     player.tomes[c.id] = c.level;
     recomputeStats(true);
-    spawnDamage(player.x, gy + 3.0, player.z, TOMES[c.id].name + ' LV ' + c.level, 'gold', 1.05);
+    spawnDamage(player.x, gy + 3.0, player.z, t('nameLv', { name: TOMES[c.id].name, n: c.level }), 'gold', 1.05);
     if (c.id === 'heart') { Sfx.heal(); flashHeal(); }
   } else {
     player.hp = Math.min(player.maxHp, player.hp + Math.ceil(player.maxHp * 0.4));
@@ -7006,7 +7846,11 @@ function saveBest() {
 }
 function updateBestUI() {
   const b = loadBest();
-  el.menuBest.textContent = b ? `BEST RUN · ${fmtTime(b.time)} · ${b.kills} KILLS · LV ${b.level}` : '';
+  el.menuBest.textContent = b ? t('best.run', { time: fmtTime(b.time), kills: b.kills, level: b.level }) : '';
+}
+function renderGameOverBest() {
+  const b = currentBest || loadBest();
+  el.goBest.textContent = b ? t('best.runShort', { time: fmtTime(b.time), kills: b.kills, level: b.level }) : '—';
 }
 function showMenu() {
   state = 'menu'; keys.clear();
@@ -7062,9 +7906,9 @@ let settingsReturn = 'menu';
 function syncMuteUI() {
   const m = !!settings.muted;
   if (el.muteUse) el.muteUse.setAttribute('href', m ? '#ic-mute' : '#ic-sound');
-  if (el.btnMute) { el.btnMute.classList.toggle('muted', m); el.btnMute.title = m ? 'Unmute (M)' : 'Mute (M)'; }
-  if (el.btnPauseMute) el.btnPauseMute.textContent = 'SOUND: ' + (m ? 'OFF' : 'ON');
-  if (el.setMute) { el.setMute.classList.toggle('on', m); el.setMute.textContent = m ? 'ON' : 'OFF'; }
+  if (el.btnMute) { el.btnMute.classList.toggle('muted', m); el.btnMute.title = t(m ? 'mute.unmute' : 'mute.mute'); }
+  if (el.btnPauseMute) el.btnPauseMute.textContent = t('sound.onOff', { state: t(m ? 'common.off' : 'common.on') });
+  if (el.setMute) { el.setMute.classList.toggle('on', m); el.setMute.textContent = t(m ? 'common.on' : 'common.off'); }
 }
 function refreshSettingsUI() {
   if (!el.screenSettings) return;
@@ -7074,11 +7918,16 @@ function refreshSettingsUI() {
   if (el.sfxVal) el.sfxVal.textContent = settings.sfx + '%';
   if (el.setShake) el.setShake.value = String(settings.shake);
   if (el.shakeVal) el.shakeVal.textContent = settings.shake + '%';
-  if (el.setDmg) { el.setDmg.classList.toggle('on', settings.damageNumbers); el.setDmg.textContent = settings.damageNumbers ? 'ON' : 'OFF'; }
+  if (el.setDmg) { el.setDmg.classList.toggle('on', settings.damageNumbers); el.setDmg.textContent = t(settings.damageNumbers ? 'common.on' : 'common.off'); }
   if (el.setHpbars) for (const b of el.setHpbars.querySelectorAll('button[data-mode]')) b.classList.toggle('on', b.dataset.mode === settings.hpBars);
-  if (el.hpbarsVal) el.hpbarsVal.textContent = settings.hpBars === 'damaged' ? 'DAMAGED ONLY' : settings.hpBars === 'all' ? 'ALL' : 'OFF';
+  if (el.hpbarsVal) el.hpbarsVal.textContent = hpBarsLabel(settings.hpBars);
   if (el.setHint) for (const b of el.setHint.querySelectorAll('button[data-mode]')) b.classList.toggle('on', b.dataset.mode === settings.controlsHint);
-  if (el.hintVal) el.hintVal.textContent = settings.controlsHint === 'auto' ? 'AUTO-HIDE 10s' : settings.controlsHint === 'on' ? 'ALWAYS ON' : 'OFF';
+  if (el.hintVal) el.hintVal.textContent = hintModeLabel(settings.controlsHint);
+  if (el.setLang) for (const b of el.setLang.querySelectorAll('button[data-lang]')) {
+    const on = b.dataset.lang === settings.language;
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  }
   syncMuteUI();
   applyMinimapSettings();
 }
@@ -7113,6 +7962,7 @@ function resetSettings() {
   applyHpBarsMode(settings.hpBars, false);
   updateFloorHint(true);
   refreshSettingsUI();
+  applyLanguage();
   Sfx.select();
 }
 function setDamageNumbers(on, persist = true) {
@@ -7160,7 +8010,7 @@ function updateFloorHint(force = false) {
   const chId = currentChar.id;
   if (show && (force || chId !== uiCache.heroHintId)) {
     uiCache.heroHintId = chId;
-    el.floorHint.textContent = HINT_BASE + (HERO_HINTS[chId] ? ' • ' + HERO_HINTS[chId] : '');
+    el.floorHint.textContent = t('hint.base') + (HERO_HINTS[chId] ? ' • ' + t('hint.' + chId) : '');
   }
   if (force || show !== uiCache.hintShown) {
     uiCache.hintShown = show;
@@ -7175,8 +8025,7 @@ function showGameOver() {
   el.goKills.textContent = run.kills;
   el.goLevel.textContent = run.level;
   el.goGold.textContent = run.gold;
-  const b = currentBest || loadBest();
-  el.goBest.textContent = b ? `${fmtTime(b.time)} · ${b.kills} KILLS · LV ${b.level}` : '—';
+  renderGameOverBest();
   el.newBest.classList.toggle('hidden', !isNew);
   el.bossBar.classList.add('hidden');
   el.screenGameover.classList.remove('hidden');
@@ -7257,12 +8106,12 @@ function boonList() {
   for (const k of BOON_ORDER) {
     if (!boonStacks[k]) continue;
     const d = BOON_DEFS[k];
-    out.push({ key: k, name: d.name, icon: d.icon, css: d.css, stacks: boonStacks[k], fx: d.fx() });
+    out.push({ key: k, name: t('boon.' + k), icon: d.icon, css: d.css, stacks: boonStacks[k], fx: boonFxText(k) });
   }
   for (const which of ['weapons', 'tomes']) {
     if (!echoStacks[which]) continue;
     const d = ECHO_DEFS[which];
-    out.push({ key: 'echo_' + which, name: d.name, icon: d.icon, css: d.css, stacks: echoStacks[which], fx: d.fx() });
+    out.push({ key: 'echo_' + which, name: t(which === 'weapons' ? 'boon.echoWeapons' : 'boon.echoTomes'), icon: d.icon, css: d.css, stacks: echoStacks[which], fx: echoFxText(which) });
   }
   return out;
 }
@@ -7280,7 +8129,7 @@ function updateBuffUI() {
   const list = boonList();
   const parts = [];
   for (const b of list) {
-    parts.push(`<div class="buff perm" style="--bc:${b.css}"><div class="buff-ic"><svg class="ic"><use href="#${b.icon}"/></svg></div><div class="buff-col"><div class="buff-name">${b.name}</div><div class="buff-tag">PERMANENT</div></div><div class="buff-stack">×${b.stacks}</div></div>`);
+    parts.push(`<div class="buff perm" style="--bc:${b.css}"><div class="buff-ic"><svg class="ic"><use href="#${b.icon}"/></svg></div><div class="buff-col"><div class="buff-name">${b.name}</div><div class="buff-tag">${t('boon.perm')}</div></div><div class="buff-stack">×${b.stacks}</div></div>`);
   }
   el.buffBar.innerHTML = parts.join('');
   el.buffBar.classList.toggle('dense', list.length > 4);
@@ -7366,12 +8215,13 @@ function previewLines(def) {
   for (const k of keys) {
     if (k === 'hp') {
       const a = Math.round(cur.maxHp), b = Math.round(nx.maxHp);
-      out.push(b > a ? `MAX HP ${a} → ${b}` : `MAX HP ${a} (MAX)`);
+      out.push(b > a ? t('preview.maxHpUp', { a, b }) : t('preview.maxHpMax', { a }));
       continue;
     }
     const f = PREVIEW_FMT[k]; if (!f) continue;
     const a = f.fmt(cur[f.stat]), b = f.fmt(nx[f.stat]);
-    out.push(a === b ? `${f.label} ${a} (MAX)` : `${f.label} ${a} → ${b}`);
+    const label = t('preview.' + k);
+    out.push(a === b ? t('preview.statMax', { label, a }) : t('preview.statUp', { label, a, b }));
   }
   return out;
 }
@@ -7384,20 +8234,24 @@ function shrineStackText(def) {
 function shrineCardHTML(def, i) {
   const r = RARITY[def.rarity], dim = previewLines(def);
   return `<div class="lvl-card shrine-card rarity-${def.rarity}" data-idx="${i}" style="--rc:${r.color};--i:${i}">
-    <div class="card-top"><span class="card-rarity">${r.label}</span><span class="card-key">${i + 1}</span></div>
+    <div class="card-top"><span class="card-rarity">${rarityLabel(def.rarity)}</span><span class="card-key">${i + 1}</span></div>
     <div class="card-icon" style="color:${r.color}"><svg class="ic"><use href="#${def.icon}"/></svg></div>
-    <div class="card-name">${def.name}</div>
-    <div class="card-level">PERMANENT BOON${shrineStackText(def)}</div>
-    <div class="card-stats">${def.lines.map(l => `<div class="card-stat">${l}</div>`).join('')}${dim.map(l => `<div class="card-stat dim">${l}</div>`).join('')}</div>
-    <div class="card-desc">${def.desc}</div>
+    <div class="card-name">${shrineBoonName(def)}</div>
+    <div class="card-level">${t('shrine.permanentBoon')}${shrineStackText(def)}</div>
+    <div class="card-stats">${def.lines.map(l => `<div class="card-stat">${trLine(l)}</div>`).join('')}${dim.map(l => `<div class="card-stat dim">${l}</div>`).join('')}</div>
+    <div class="card-desc">${trDesc(def.desc)}</div>
   </div>`;
+}
+function renderShrineCards(choices = shrineDraft ? shrineDraft.choices : null) {
+  if (!el.shrineCards || !choices) return;
+  el.shrineCards.innerHTML = choices.map((def, i) => shrineCardHTML(def, i)).join('');
+  el.shrineCards.querySelectorAll('.lvl-card').forEach(c => { c.style.animation = 'none'; void c.offsetWidth; c.style.animation = ''; });
 }
 function openShrineDraft(it) {
   state = 'shrine'; keys.clear();
   const choices = rollShrineChoices();
   shrineDraft = { it, choices, claimed: false };
-  el.shrineCards.innerHTML = choices.map((def, i) => shrineCardHTML(def, i)).join('');
-  el.shrineCards.querySelectorAll('.lvl-card').forEach(c => { c.style.animation = 'none'; void c.offsetWidth; c.style.animation = ''; });
+  renderShrineCards(choices);
   el.screenShrine.classList.remove('hidden');
   Sfx.levelup(); addShake(0.18); punchFov(1.2);
   lastFrame = performance.now();
@@ -7417,17 +8271,17 @@ function applyShrineCard(def) {
   if (def.echoWeapons) {
     grantEcho('weapons');
     for (const w of player.weapons) {
-      if (itemOn('weapons', w.id) && w.level < WEAPONS[w.id].max) { w.level++; gained.push(WEAPONS[w.id].name.toUpperCase() + ' LV ' + w.level); }
+      if (itemOn('weapons', w.id) && w.level < WEAPONS[w.id].max) { w.level++; gained.push(t('nameLv', { name: WEAPONS[w.id].name.toUpperCase(), n: w.level })); }
     }
   }
   if (def.echoTomes) {
     grantEcho('tomes');
     for (const id of Object.keys(player.tomes)) {
-      if (itemOn('tomes', id) && player.tomes[id] < TOMES[id].max) { player.tomes[id]++; gained.push(TOMES[id].name.toUpperCase() + ' LV ' + player.tomes[id]); }
+      if (itemOn('tomes', id) && player.tomes[id] < TOMES[id].max) { player.tomes[id]++; gained.push(t('nameLv', { name: TOMES[id].name.toUpperCase(), n: player.tomes[id] })); }
     }
   }
   for (const k in (def.delta || {})) {
-    if (grantBoon(k, def.delta[k]) > 1e-12) gained.push(BOON_DEFS[k] ? BOON_DEFS[k].name : k);
+    if (grantBoon(k, def.delta[k]) > 1e-12) gained.push(BOON_DEFS[k] ? t('boon.' + k) : k);
   }
   recomputeStats(false);
   if (def.healPct) {
@@ -7438,18 +8292,21 @@ function applyShrineCard(def) {
   if (gained.length) spawnDamage(player.x, player.groundY + player.jumpY + 3.4, player.z, gained[0], 'gold', 1.1);
   updateHpUI(); renderLoadoutHud(); updateBuffUI();
 }
+function displayUpper(s) {
+  return lang === 'tr' ? String(s).replace(/i/g, 'İ').toUpperCase() : String(s).toUpperCase();
+}
 function shrineClaimBanner(it, def) {
   const r = RARITY[def.rarity];
   const col = _c.set(r.color).getHex();
   const cls = def.rarity === 'legendary' ? 'gold' : def.rarity === 'epic' ? 'magenta' : def.rarity === 'rare' ? 'cyan' : 'heal';
   let stackLine = '';
-  if (def.echoWeapons) stackLine = 'PERMANENT · ×' + echoStacks.weapons;
-  else if (def.echoTomes) stackLine = 'PERMANENT · ×' + echoStacks.tomes;
+  if (def.echoWeapons) stackLine = t('shrine.permLine', { n: echoStacks.weapons });
+  else if (def.echoTomes) stackLine = t('shrine.permLine', { n: echoStacks.tomes });
   else {
-    for (const k in (def.delta || {})) { if (boonStacks[k] > 0) { stackLine = 'PERMANENT · ×' + boonStacks[k]; break; } }
+    for (const k in (def.delta || {})) { if (boonStacks[k] > 0) { stackLine = t('shrine.permLine', { n: boonStacks[k] }); break; } }
   }
-  spawnDamage(it.x, it.y + 2.45, it.z, def.name.toUpperCase(), cls, 1.4);
-  spawnDamage(it.x, it.y + 3.15, it.z, def.lines[0], 'gold', 1.25);
+  spawnDamage(it.x, it.y + 2.45, it.z, displayUpper(shrineBoonName(def)), cls, 1.4);
+  spawnDamage(it.x, it.y + 3.15, it.z, trLine(def.lines[0]), 'gold', 1.25);
   if (stackLine) spawnDamage(it.x, it.y + 3.85, it.z, stackLine, 'cyan', 1.15);
   spawnRing(it.x, it.y + 0.25, it.z, { r0: 0.5, r1: 6.6, life: 0.65, color: col, op: 0.95 });
   spawnRing(it.x, it.y + 0.3, it.z, { r0: 0.25, r1: 3.6, life: 0.45, color: 0xffffff, op: 0.8 });
@@ -7503,14 +8360,14 @@ function chestRewardCardHTML(def) {
   const cur = itemStackOf(def.id), next = Math.min(ITEM_STACK_CAP, cur + 1);
   const r = RARITY[def.rarity] || RARITY.common;
   const dim = previewItemLines(def);
-  const levelText = cur > 0 ? `ITEM · STACK ×${cur} → ×${next}` : 'ITEM · NEW · ×1';
+  const levelText = cur > 0 ? t('chest.itemStack', { cur, next }) : t('chest.itemNew');
   return `<div class="lvl-card chest-card rarity-${def.rarity}" data-id="${def.id}" style="--rc:${r.color};--i:0">
-    <div class="card-top"><span class="card-rarity">${r.label}</span><span class="card-key">E</span></div>
+    <div class="card-top"><span class="card-rarity">${rarityLabel(def.rarity)}</span><span class="card-key">E</span></div>
     <div class="card-icon" style="color:${r.color}"><svg class="ic"><use href="#${def.icon}"/></svg></div>
     <div class="card-name">${def.name}</div>
     <div class="card-level">${levelText}</div>
-    <div class="card-stats">${def.lines(next).map(l => `<div class="card-stat">${l}</div>`).join('')}${dim.map(l => `<div class="card-stat dim">${l}</div>`).join('')}</div>
-    <div class="card-desc">${def.desc}</div>
+    <div class="card-stats">${def.lines(next).map(l => `<div class="card-stat">${trLine(l)}</div>`).join('')}${dim.map(l => `<div class="card-stat dim">${l}</div>`).join('')}</div>
+    <div class="card-desc">${trDesc(def.desc)}</div>
   </div>`;
 }
 function updateChestButtonUI() {
@@ -7520,12 +8377,31 @@ function updateChestButtonUI() {
   const affordable = state === 'playing' && !player.dead && run.gold >= cost;
   const disabled = opening || state !== 'playing' || player.dead || !affordable;
   if (uiCache.chestCost !== cost) { uiCache.chestCost = cost; el.chestCost.textContent = cost; }
-  const label = opening ? 'OPENING…' : 'BUY CHEST';
+  const label = opening ? t('chest.opening') : t('chest.buy');
   if (uiCache.chestLabel !== label) { uiCache.chestLabel = label; el.chestLabel.textContent = label; }
   if (uiCache.chestDisabled !== disabled) { uiCache.chestDisabled = disabled; el.btnChest.disabled = disabled; }
   if (uiCache.chestOpening !== opening) { uiCache.chestOpening = opening; el.btnChest.classList.toggle('opening', opening); }
-  const title = opening ? 'Chest opening…' : (state === 'playing' && affordable) ? `Buy Chest (E) — ${cost} gold` : `Buy Chest (E) — ${cost} gold${state === 'playing' ? ` (need ${Math.max(0, cost - run.gold)} more)` : ''}`;
+  const title = opening ? t('chest.titleOpening') : t('chest.titleCost', { cost }) + ((state === 'playing' && !affordable) ? t('chest.titleNeedSuffix', { n: Math.max(0, cost - run.gold) }) : '');
   if (uiCache.chestTitle !== title) { uiCache.chestTitle = title; el.btnChest.title = title; el.btnChest.setAttribute('aria-label', title); }
+}
+function chestOverlayTexts() {
+  const phase = chestRun.phase;
+  const def = chestRun.reward;
+  if (phase === 'reveal' && def) {
+    const rarity = rarityLabel(def.rarity);
+    if (el.chestSub) el.chestSub.textContent = t('chest.revealSub', { rarity }) + (chestRun.lastFree ? t('chest.revealFreeTag') : '');
+    if (el.chestHint) el.chestHint.innerHTML = t('chest.pressClaim');
+    if (el.chestReward && !el.chestReward.classList.contains('hidden')) el.chestReward.innerHTML = chestRewardCardHTML(def);
+  } else if (phase === 'open') {
+    if (el.chestSub) el.chestSub.textContent = t('chest.lid');
+    if (el.chestHint) el.chestHint.textContent = t('chest.hold');
+  } else if (phase === 'shake') {
+    if (el.chestSub) el.chestSub.textContent = chestRun.lastFree ? t('chest.freeOpenSub') : t('chest.stirs');
+    if (el.chestHint) el.chestHint.textContent = t('chest.hold');
+  } else {
+    if (el.chestSub) el.chestSub.textContent = t('chest.stirs');
+    if (el.chestHint) el.chestHint.textContent = t('chest.hold');
+  }
 }
 function hideChestOverlay() {
   if (el.screenChest) {
@@ -7533,8 +8409,7 @@ function hideChestOverlay() {
     el.screenChest.classList.remove('phase-shake', 'phase-open', 'phase-reveal');
   }
   if (el.chestReward) { el.chestReward.classList.add('hidden'); el.chestReward.innerHTML = ''; }
-  if (el.chestSub) el.chestSub.textContent = 'SOMETHING STIRS INSIDE…';
-  if (el.chestHint) el.chestHint.textContent = 'HOLD STEADY…';
+  chestOverlayTexts();
 }
 function resetChestRun(full = false) {
   chestRun.phase = 'closed';
@@ -7598,8 +8473,7 @@ function openChest({ source = 'hud', entity = null } = {}) {
   state = 'chest';
   if (el.chestRig) el.chestRig.style.setProperty('--rc', CHEST_MYSTERY_COLOR);
   if (el.chestReward) { el.chestReward.classList.add('hidden'); el.chestReward.innerHTML = ''; }
-  if (el.chestSub) el.chestSub.textContent = free ? 'SKELETON LATCH — FREE OPEN' : 'SOMETHING STIRS INSIDE…';
-  if (el.chestHint) el.chestHint.textContent = 'HOLD STEADY…';
+  chestOverlayTexts();
   el.screenChest.classList.remove('hidden', 'phase-open', 'phase-reveal');
   el.screenChest.classList.add('phase-shake');
   updateGoldUI();
@@ -7625,8 +8499,7 @@ function revealChestReward() {
   }
   el.screenChest.classList.remove('phase-shake', 'phase-open');
   el.screenChest.classList.add('phase-reveal');
-  if (el.chestSub) el.chestSub.textContent = r.label + ' ITEM' + (chestRun.lastFree ? ' · FREE OPEN' : '');
-  if (el.chestHint) el.chestHint.innerHTML = 'PRESS <kbd>E</kbd> OR CLICK TO CLAIM';
+  chestOverlayTexts();
   Sfx.chestReveal(def.rarity);
   if (def.rarity === 'legendary') { addShake(0.3); punchFov(2.2); }
   else if (def.rarity === 'epic') { addShake(0.2); punchFov(1.5); }
@@ -7642,7 +8515,7 @@ function updateChest(dt) {
     chestRun.t = 0;
     el.screenChest.classList.remove('phase-shake');
     el.screenChest.classList.add('phase-open');
-    if (el.chestSub) el.chestSub.textContent = 'THE LID GIVES WAY…';
+    chestOverlayTexts();
     Sfx.chestOpen();
     addShake(0.22);
     punchFov(1.3);
@@ -7664,7 +8537,7 @@ function claimChestReward() {
   const sx = player.x, gy = player.groundY, sz = player.z;
   const cls = def.rarity === 'legendary' ? 'gold' : def.rarity === 'epic' ? 'magenta' : def.rarity === 'rare' ? 'cyan' : 'heal';
   spawnDamage(sx, gy + 2.2, sz, def.name.toUpperCase(), cls, 1.4);
-  spawnDamage(sx, gy + 2.9, sz, prev > 0 ? `STACK ×${prev} → ×${next}` : 'NEW ITEM · ×1', 'gold', 1.15);
+  spawnDamage(sx, gy + 2.9, sz, prev > 0 ? t('chest.claimStack', { prev, next }) : t('chest.claimNew'), 'gold', 1.15);
   spawnRing(sx, gy + 0.25, sz, { r0: 0.5, r1: 6.0, life: 0.6, color: r.color, op: 0.95 });
   burst(sx, gy + 1.3, sz, 22, [r.color, 0xffe27a, 0xffffff, 0x6ef7ff], 8.0, 0.24, 0.75, 8, 4.0);
   // Clean reset + full HUD/stat sync in the same frame as the claim.
@@ -7765,10 +8638,10 @@ function updateChestPrompt() {
   if (uiCache.chestPromptKey === key) return;
   uiCache.chestPromptKey = key;
   if (el.chestPromptText) {
-    const noun = near && near.type === 'supply' ? 'SUPPLY CACHE' : 'TREASURE CHEST';
+    const noun = near && near.type === 'supply' ? t('prompt.nounSupply') : t('prompt.nounChest');
     el.chestPromptText.textContent = near
-      ? (canPay ? `OPEN ${noun} · ${cost} GOLD` : `${noun} · NEED ${cost - run.gold} MORE GOLD`)
-      : 'OPEN TREASURE CHEST';
+      ? (canPay ? t('prompt.open', { noun, cost }) : t('prompt.need', { noun, need: cost - run.gold }))
+      : t('prompt.default');
   }
   el.chestPrompt.classList.toggle('cant', !!near && !canPay);
   el.chestPrompt.classList.toggle('hidden', !near);
@@ -7790,65 +8663,65 @@ function chestPromptSnapshot() {
 function statRowsHTML() {
   const s = stats;
   const rows = [
-    ['POWER', '×' + s.dmgMul.toFixed(2)],
-    ['ATTACK SPEED', '×' + s.atkSpeedMul.toFixed(2)],
-    ['MOVE SPEED', '×' + s.moveMul.toFixed(2)],
-    ['PICKUP RADIUS', '×' + (s.pickupR / 2.9).toFixed(2)],
-    ['MAX HP', String(Math.round(player.maxHp))],
-    ['SHIELD', Math.round(player.shield || 0) + ' / ' + Math.round(s.shieldMax || 0)],
-    ['ARMOR', Math.round((s.armor || 0) * 100) + '%'],
-    ['CRIT CHANCE', Math.round(s.critChance * 100) + '%'],
-    ['CRIT DMG', '×' + (s.critMul || 1.5).toFixed(2)],
-    ['EVASION', Math.round((s.evasion || 0) * 100) + '%'],
-    ['LIFESTEAL', Math.round((s.lifesteal || 0) * 100) + '%'],
-    ['THORNS', String(Math.round(s.thorns || 0))],
-    ['LUCK', '+' + Math.round((s.luck || 0) * 100) + '%'],
-    ['DIFFICULTY', '+' + Math.round((s.difficulty || 0) * 100) + '%'],
-    ['SHRINE CHARGE', '×' + s.chargeMul.toFixed(2)],
-    ['GOLD GAIN', '×' + s.goldMul.toFixed(2)],
-    ['XP GAIN', '×' + s.xpMul.toFixed(2)],
-    ['BLAST AREA', '×' + s.areaMul.toFixed(2)],
-    ['EXTRA SHOTS', '+' + (s.projBonus | 0)]
+    [t('stat.power'), '×' + s.dmgMul.toFixed(2)],
+    [t('stat.attackSpeed'), '×' + s.atkSpeedMul.toFixed(2)],
+    [t('stat.moveSpeed'), '×' + s.moveMul.toFixed(2)],
+    [t('stat.pickupRadius'), '×' + (s.pickupR / 2.9).toFixed(2)],
+    [t('stat.maxHp'), String(Math.round(player.maxHp))],
+    [t('stat.shield'), Math.round(player.shield || 0) + ' / ' + Math.round(s.shieldMax || 0)],
+    [t('stat.armor'), Math.round((s.armor || 0) * 100) + '%'],
+    [t('stat.critChance'), Math.round(s.critChance * 100) + '%'],
+    [t('stat.critDmg'), '×' + (s.critMul || 1.5).toFixed(2)],
+    [t('stat.evasion'), Math.round((s.evasion || 0) * 100) + '%'],
+    [t('stat.lifesteal'), Math.round((s.lifesteal || 0) * 100) + '%'],
+    [t('stat.thorns'), String(Math.round(s.thorns || 0))],
+    [t('stat.luck'), '+' + Math.round((s.luck || 0) * 100) + '%'],
+    [t('stat.difficulty'), '+' + Math.round((s.difficulty || 0) * 100) + '%'],
+    [t('stat.shrineCharge'), '×' + s.chargeMul.toFixed(2)],
+    [t('stat.goldGain'), '×' + s.goldMul.toFixed(2)],
+    [t('stat.xpGain'), '×' + s.xpMul.toFixed(2)],
+    [t('stat.blastArea'), '×' + s.areaMul.toFixed(2)],
+    [t('stat.extraShots'), '+' + (s.projBonus | 0)]
   ];
   // Item-only stats: rows appear only when a chest item is feeding them.
-  if (s.hpRegen > 0) rows.push(['HP REGEN', '+' + s.hpRegen.toFixed(1) + '/s']);
-  if (s.killGoldMul > 1) rows.push(['KILL GOLD', '×' + s.killGoldMul.toFixed(2)]);
-  if (s.freezeChance > 0) rows.push(['FREEZE CHANCE', Math.round(s.freezeChance * 100) + '%']);
-  if (s.freeOpenChance > 0) rows.push(['FREE CHEST', Math.round(s.freeOpenChance * 100) + '%']);
-  if (s.bigDmgMul > 1) rows.push(['BOSS/ELITE DMG', '×' + s.bigDmgMul.toFixed(2)]);
-  if (s.firstStrikeMul > 1) rows.push(['FIRST-STRIKE DMG', '×' + s.firstStrikeMul.toFixed(2)]);
-  if (s.venomChance > 0) rows.push(['VENOM CHANCE', Math.round(s.venomChance * 100) + '%']);
+  if (s.hpRegen > 0) rows.push([t('stat.hpRegen'), '+' + s.hpRegen.toFixed(1) + '/s']);
+  if (s.killGoldMul > 1) rows.push([t('stat.killGold'), '×' + s.killGoldMul.toFixed(2)]);
+  if (s.freezeChance > 0) rows.push([t('stat.freezeChance'), Math.round(s.freezeChance * 100) + '%']);
+  if (s.freeOpenChance > 0) rows.push([t('stat.freeChest'), Math.round(s.freeOpenChance * 100) + '%']);
+  if (s.bigDmgMul > 1) rows.push([t('stat.bossEliteDmg'), '×' + s.bigDmgMul.toFixed(2)]);
+  if (s.firstStrikeMul > 1) rows.push([t('stat.firstStrikeDmg'), '×' + s.firstStrikeMul.toFixed(2)]);
+  if (s.venomChance > 0) rows.push([t('stat.venomChance'), Math.round(s.venomChance * 100) + '%']);
   return rows.map(([k, v]) => `<div class="srow"><span class="srow-k">${k}</span><span class="srow-v">${v}</span></div>`).join('');
 }
 function statsLoadoutHTML() {
   const parts = [];
-  parts.push('<div class="lrow-sep">WEAPONS</div>');
+  parts.push(`<div class="lrow-sep">${t('stats.weapons')}</div>`);
   for (const w of player.weapons) {
     const d = WEAPONS[w.id], on = itemOn('weapons', w.id);
-    parts.push(`<div class="lrow${on ? '' : ' off'}" style="--lc:${d.color}"><svg class="ic"><use href="#${d.icon}"/></svg><span class="lrow-n">${d.name.toUpperCase()}</span><span class="lrow-v">LV ${w.level}/${d.max}${on ? '' : ' · OFF'}</span></div>`);
+    parts.push(`<div class="lrow${on ? '' : ' off'}" style="--lc:${d.color}"><svg class="ic"><use href="#${d.icon}"/></svg><span class="lrow-n">${d.name.toUpperCase()}</span><span class="lrow-v">${on ? t('stats.lv', { level: w.level, max: d.max }) : t('stats.lvOff', { level: w.level, max: d.max })}</span></div>`);
   }
-  parts.push('<div class="lrow-sep">TOMES</div>');
+  parts.push(`<div class="lrow-sep">${t('stats.tomes')}</div>`);
   const tids = Object.keys(player.tomes);
-  if (!tids.length) parts.push('<div class="lrow off"><span class="lrow-n">NO TOMES YET</span></div>');
+  if (!tids.length) parts.push(`<div class="lrow off"><span class="lrow-n">${t('stats.noTomes')}</span></div>`);
   for (const id of tids) {
     const d = TOMES[id], on = itemOn('tomes', id);
-    parts.push(`<div class="lrow${on ? '' : ' off'}" style="--lc:${d.color}"><svg class="ic"><use href="#${d.icon}"/></svg><span class="lrow-n">${d.name.toUpperCase()}</span><span class="lrow-v">LV ${player.tomes[id]}/${d.max}${on ? '' : ' · OFF'}</span></div>`);
+    parts.push(`<div class="lrow${on ? '' : ' off'}" style="--lc:${d.color}"><svg class="ic"><use href="#${d.icon}"/></svg><span class="lrow-n">${d.name.toUpperCase()}</span><span class="lrow-v">${on ? t('stats.lv', { level: player.tomes[id], max: d.max }) : t('stats.lvOff', { level: player.tomes[id], max: d.max })}</span></div>`);
   }
   return parts.join('');
 }
 function statsBoonsHTML() {
   const list = boonList();
-  if (!list.length) return '<div class="boons-empty">NO PERMANENT BOONS YET. CLAIM CHESTS AND SHRINES TO STACK THEM FOR THE REST OF THE RUN.</div>';
-  return list.map(b => `<div class="boon-row" style="--bc:${b.css}"><div class="buff-ic"><svg class="ic"><use href="#${b.icon}"/></svg></div><div class="boon-main"><div class="boon-top"><span class="boon-name">${b.name}</span><span class="perm-badge">PERMANENT</span><span class="boon-stack">×${b.stacks}</span></div><div class="boon-fx">${b.fx}</div></div></div>`).join('');
+  if (!list.length) return `<div class="boons-empty">${t('stats.boonsEmpty')}</div>`;
+  return list.map(b => `<div class="boon-row" style="--bc:${b.css}"><div class="buff-ic"><svg class="ic"><use href="#${b.icon}"/></svg></div><div class="boon-main"><div class="boon-top"><span class="boon-name">${b.name}</span><span class="perm-badge">${t('boon.perm')}</span><span class="boon-stack">×${b.stacks}</span></div><div class="boon-fx">${b.fx}</div></div></div>`).join('');
 }
 function renderStatsOverlay() {
   if (!el.screenStats) return;
-  el.statsCharSub.textContent = currentChar.name.toUpperCase() + ' · LV ' + run.level;
+  el.statsCharSub.textContent = t('stats.charSub', { name: currentChar.name.toUpperCase(), n: run.level });
   el.statsGrid.innerHTML = statRowsHTML();
-  el.statsLoadoutSub.textContent = player.weapons.length + '/' + MAX_WEAPONS + ' WEAPONS · ' + Object.keys(player.tomes).length + '/' + MAX_TOMES + ' TOMES';
+  el.statsLoadoutSub.textContent = t('stats.weaponsCount', { w: player.weapons.length, maxW: MAX_WEAPONS, t: Object.keys(player.tomes).length, maxT: MAX_TOMES });
   el.statsLoadout.innerHTML = statsLoadoutHTML();
   const list = boonList();
-  el.statsBoonsSub.textContent = list.length ? list.length + ' ACTIVE · ' + fmtTime(run.time) + ' SURVIVED' : 'NONE YET';
+  el.statsBoonsSub.textContent = list.length ? t('stats.boonsActive', { n: list.length, time: fmtTime(run.time) }) : t('stats.noneYet');
   el.statsBoons.innerHTML = statsBoonsHTML();
 }
 function openStats() {
@@ -8196,7 +9069,7 @@ function spawnSupplyChestNear() {
   const gy = heightAt(px, pz);
   spawnRing(px, gy + 0.2, pz, { r0: 0.4, r1: 3.8, life: 0.5, color: s.color, op: 0.9 });
   burst(px, gy + 1.2, pz, 16, [s.color, 0xffffff, 0xffd23e], 6, 0.22, 0.6, 8, 3.2);
-  spawnDamage(px, gy + 3.2, pz, 'SUPPLY CACHE', 'cyan', 1.1);
+  spawnDamage(px, gy + 3.2, pz, t('popup.supply'), 'cyan', 1.1);
   Sfx.boon();
   return s;
 }
@@ -8268,7 +9141,7 @@ function reactivateShrine(it) {
   // subtle glow-up cue when the cooldown ends
   spawnRing(it.x, it.y + 0.25, it.z, { r0: 0.4, r1: SHRINE_RADIUS * 2.2, life: 0.7, color: it.color, op: 0.9 });
   burst(it.x, it.y + 2.6, it.z, 14, [it.color, 0xffffff], 4.5, 0.2, 0.7, 6, 2.2);
-  spawnDamage(it.x, it.y + 4.9, it.z, 'SHRINE AWAKENED', 'cyan', 1.15);
+  spawnDamage(it.x, it.y + 4.9, it.z, t('popup.shrineAwakened'), 'cyan', 1.15);
   Sfx.tone({ f: 420, f2: 840, type: 'sine', dur: 0.35, vol: 0.06 });
 }
 function fireInteractable(it) {
@@ -8324,7 +9197,7 @@ function updateInteractables(dt, t) {
     channelFxTick = -1;
     channelShownPct = -1;
     prepareChannelFx(best);
-    el.channelLabel.textContent = 'SHRINE OF THE CLEARING · HOLD';
+    el.channelLabel.textContent = t('shrine.channel');
     el.channelLabel.style.color = best.css;
     const p0 = clamp(channelT / CHARGE_TIME, 0, 1);
     el.channelFill.style.width = (p0 * 100).toFixed(1) + '%';
@@ -8466,7 +9339,7 @@ function updateCurseUI() {
   if (el.curseVal) el.curseVal.textContent = '+' + n;
   if (el.curseCounter) {
     el.curseCounter.classList.toggle('hidden', n <= 0);
-    el.curseCounter.title = `Boss curse ×${n} — next Boss wave spawns ${1 + n} boss${n === 0 ? '' : 'es'}`;
+    el.curseCounter.title = t('curse.counterTitle', { n, bosses: 1 + n, suffix: n === 0 ? '' : 'es' });
   }
 }
 
@@ -8493,20 +9366,20 @@ function updateWorldHud() {
   if (el.worldChestsLeft) el.worldChestsLeft.textContent = String(w.chestsLeft);
   if (el.worldChestsTotal) el.worldChestsTotal.textContent = String(w.chestTotal);
   if (el.worldCurseVal) el.worldCurseVal.textContent = '+' + w.curse;
-  if (el.worldCurseShrines) el.worldCurseShrines.textContent = w.curseTotal > 0 ? `${w.curseLeft} LEFT` : 'NONE';
+  if (el.worldCurseShrines) el.worldCurseShrines.textContent = w.curseTotal > 0 ? t('world.left', { n: w.curseLeft }) : t('world.none');
   if (el.worldRowShrines) {
     el.worldRowShrines.classList.toggle('empty', w.shrinesLeft === 0);
-    el.worldRowShrines.title = `Shrines: ${w.shrinesLeft} of ${w.shrineTotal} active — claimed shrines relight on a timer`;
+    el.worldRowShrines.title = t('world.shrinesTitle', { left: w.shrinesLeft, total: w.shrineTotal });
   }
   if (el.worldRowChests) {
     el.worldRowChests.classList.toggle('empty', w.chestsLeft === 0);
-    el.worldRowChests.title = `Gold Chests: ${w.chestsLeft} of ${w.chestTotal} world chests still unopened — the top-right button buys from its own stock`;
+    el.worldRowChests.title = t('world.chestsTitle', { left: w.chestsLeft, total: w.chestTotal });
   }
   if (el.worldRowCurse) {
     el.worldRowCurse.classList.toggle('hot', w.curse > 0);
     el.worldRowCurse.classList.toggle('empty', w.curseTotal > 0 && w.curseLeft === 0 && w.curse === 0);
-    el.worldRowCurse.title = `Boss Curse +${w.curse} — next Boss wave spawns ${1 + w.curse} boss${w.curse === 0 ? '' : 'es'} · ` +
-      (w.curseTotal > 0 ? `${w.curseLeft} cursed shrine${w.curseLeft === 1 ? '' : 's'} left to claim` : 'no cursed shrines on this map');
+    const tail = w.curseTotal > 0 ? t('world.curseTailMany', { n: w.curseLeft, suffix: w.curseLeft === 1 ? '' : 's' }) : t('world.curseTailNone');
+    el.worldRowCurse.title = t('world.curseTitle', { n: w.curse, bosses: 1 + w.curse, suffix: w.curse === 0 ? '' : 'es', tail });
   }
   if (prev.live) {
     if (w.shrinesLeft !== prev.shrinesLeft || w.shrineTotal !== prev.shrineTotal) pulseWorldRow(el.worldRowShrines, false);
@@ -8654,9 +9527,10 @@ function applyMinimapSettings() {
   if (el.btnMinimap) {
     el.btnMinimap.classList.toggle('off', !on);
     el.btnMinimap.setAttribute('aria-pressed', on ? 'true' : 'false');
-    el.btnMinimap.title = on ? `Minimap ON — ${op}% opacity (N)` : 'Minimap OFF (N)';
+    el.btnMinimap.title = on ? t('minimap.onTitle', { op }) : t('minimap.offTitle');
+    el.btnMinimap.setAttribute('aria-label', lang === 'tr' ? 'Mini haritayı aç/kapat' : 'Toggle minimap');
   }
-  if (el.setMinimap) { el.setMinimap.classList.toggle('on', on); el.setMinimap.textContent = on ? 'ON' : 'OFF'; }
+  if (el.setMinimap) { el.setMinimap.classList.toggle('on', on); el.setMinimap.textContent = t(on ? 'common.on' : 'common.off'); }
   if (el.setMinimapOpacity) el.setMinimapOpacity.value = String(op);
   if (el.minimapOpacityVal) el.minimapOpacityVal.textContent = op + '%';
 }
@@ -8820,7 +9694,7 @@ function consumeCursedShrine(cs) {
   spawnRing(cs.x, cs.y + 0.25, cs.z, { r0: 0.6, r1: 9.5, life: 0.55, color: 0xff2bd6, op: 1 });
   spawnRing(cs.x, cs.y + 0.22, cs.z, { r0: 0.3, r1: 5.0, life: 0.42, color: 0xff9df4, op: 0.95 });
   burst(cs.x, cs.y + 2.8, cs.z, 30, [0xff2bd6, 0xb026ff, 0xffe6ff, 0x2a0b33], 8.5, 0.3, 0.8, 12, 4.2);
-  spawnDamage(cs.x, cs.y + 4.6, cs.z, `BOSS CURSE +1 · NEXT WAVE ×${1 + run.bossCurseCount}`, 'magenta', 1.25);
+  spawnDamage(cs.x, cs.y + 4.6, cs.z, t('curse.banner', { n: 1 + run.bossCurseCount }), 'magenta', 1.25);
   Sfx.tone({ f: 180, f2: 70, type: 'sawtooth', dur: 0.32, vol: 0.09 });
   Sfx.tone({ f: 520, f2: 260, type: 'square', dur: 0.22, vol: 0.05 });
   updateCurseUI();
@@ -9507,6 +10381,10 @@ el.setHint.addEventListener('click', ev => {
   const btn = ev.target.closest('button[data-mode]'); if (!btn) return;
   setControlsHint(btn.dataset.mode); Sfx.init(); Sfx.resume(); Sfx.select();
 });
+if (el.setLang) el.setLang.addEventListener('click', ev => {
+  const btn = ev.target.closest('button[data-lang]'); if (!btn) return;
+  Sfx.init(); Sfx.resume(); setLanguage(btn.dataset.lang); Sfx.select();
+});
 if (el.setMinimap) el.setMinimap.addEventListener('click', () => {
   setMinimapEnabled(!settings.minimap); Sfx.init(); Sfx.resume(); Sfx.select();
 });
@@ -9551,6 +10429,7 @@ player.group.rotation.y = player.facing;
 applyCharacterVisuals();
 resetInteractables();
 updateBuffUI();
+applyLanguage();
 updateAmbient(0, 0);
 updateBlobs(0);
 requestAnimationFrame(frame);
