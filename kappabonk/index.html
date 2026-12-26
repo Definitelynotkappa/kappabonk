@@ -373,6 +373,53 @@ kbd{font-family:var(--font-ui);font-weight:700;font-size:10px;background:#2c2752
 .pool-msg{min-height:12px;text-align:center;font-family:var(--font-ui);font-weight:700;font-size:9px;letter-spacing:1px;color:#ff7a6e;text-shadow:0 2px 0 var(--ink);opacity:0;transition:opacity .2s}
 .pool-msg.show{opacity:1}
 
+/* Compendium extension: tabs, rarity filters, effect summaries, item rows */
+#pool-drawer{width:min(780px,96vw)}
+.pool-title{letter-spacing:1.4px}
+.pool-body{min-height:0}
+.pool-tabs{display:flex;gap:6px;flex-wrap:wrap}
+.pool-tab{display:inline-flex;align-items:center;gap:6px;font-family:var(--font-ui);font-weight:800;font-size:10px;letter-spacing:.09em;padding:7px 11px 6px;border:3px solid var(--ink);border-radius:9px;background:linear-gradient(#272147,#17142e);color:#b9bfd8;cursor:pointer;box-shadow:0 3px 0 rgba(0,0,0,.45);transition:transform .08s,filter .12s}
+.pool-tab:hover{filter:brightness(1.18);color:#fff;transform:translateY(-1px)}
+.pool-tab.on{background:linear-gradient(#ffe873,#ffc63a 60%,#ff9d2b);color:#20122a;text-shadow:none;box-shadow:0 3px 0 var(--ink)}
+.pool-tab-count{font-size:9px;font-weight:800;padding:2px 5px;border-radius:5px;background:rgba(8,7,18,.55);color:#e6ebff;min-width:18px;text-align:center;letter-spacing:.03em;font-variant-numeric:tabular-nums}
+.pool-tab.on .pool-tab-count{background:rgba(32,18,42,.18);color:#20122a}
+.pool-rarities{display:flex;gap:5px;flex-wrap:wrap;align-items:center}
+.pool-rarity{display:inline-flex;align-items:center;gap:5px;font-family:var(--font-ui);font-weight:800;font-size:8.5px;letter-spacing:.07em;padding:5px 8px 4px;border:2px solid var(--ink);border-radius:7px;background:#1b1833;color:#b9bfd8;cursor:pointer;box-shadow:0 2px 0 rgba(0,0,0,.4);transition:filter .12s,color .12s}
+.pool-rarity:hover{filter:brightness(1.2);color:#fff}
+.pool-rarity.on{background:linear-gradient(#3a3268,#241f49);color:#fff;box-shadow:0 2px 0 rgba(0,0,0,.4),inset 0 0 0 1px var(--rr,var(--cyan))}
+.pool-rarity-count{font-size:8px;opacity:.75;font-variant-numeric:tabular-nums}
+.pool-legend{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 9px;border:2px dashed rgba(255,255,255,.14);border-radius:8px;background:rgba(8,7,18,.32);font-family:var(--font-ui);font-size:8.5px;letter-spacing:.05em;color:#b9bfd8}
+.pool-legend .pl-title{font-weight:800;color:#ffd76a;letter-spacing:.1em}
+.pl-tier{display:inline-flex;align-items:center;gap:4px;font-weight:700;color:#d7dcf2}
+.pl-tier::before{content:'';width:7px;height:7px;border-radius:2px;background:var(--rr,#fff);box-shadow:0 0 5px var(--rr,#fff)}
+.pl-tier b{color:var(--rr,#fff);font-weight:800;font-variant-numeric:tabular-nums}
+.pl-note{color:#8f93b3;letter-spacing:.03em}
+.pool-content{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start}
+.pool-content.hidden{display:none}
+.pool-group{display:flex;flex-direction:column;gap:6px;min-width:0}
+.pool-group.hidden{display:none}
+.pool-group.solo,.pool-group[data-pool-group="items"]{grid-column:1/-1}
+#pool-items{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.pool-row{align-items:center}
+.pool-row .pr-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;text-align:left}
+.pool-row .pr-top{display:flex;align-items:center;gap:5px;min-width:0}
+.pool-row .pr-name{flex:0 1 auto;min-width:0}
+.pr-rar{flex:none;font-family:var(--font-ui);font-weight:800;font-size:7px;letter-spacing:.07em;line-height:1.1;padding:2px 4px 1px;border:2px solid var(--ink);border-radius:5px;background:var(--rr,#b8c0cf);color:#0a0812}
+.pr-desc{font-family:var(--font-ui);font-weight:600;font-size:8.5px;line-height:1.35;color:#b9bfd8;letter-spacing:.01em;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.pr-fx{font-family:var(--font-ui);font-weight:800;font-size:8px;line-height:1.3;color:#ffd76a;letter-spacing:.04em}
+.pool-row.pool-item{cursor:default;align-items:flex-start}
+.pool-row.pool-item:hover{transform:none;filter:none}
+.pool-row.pool-item .pr-ic{margin-top:1px}
+.pool-row.off .pr-rar{filter:grayscale(.8) brightness(.72)}
+.pool-row.off .pr-desc{color:#7d7f9a}
+.pool-row.off .pr-fx{color:#8a8fa9}
+.pool-empty{font-family:var(--font-ui);font-weight:800;font-size:10px;letter-spacing:.08em;text-align:center;color:#b9bfd8;padding:22px 12px;border:2px dashed rgba(255,255,255,.16);border-radius:10px;background:rgba(8,7,18,.32)}
+.pool-empty.hidden{display:none}
+@media (max-width:820px){
+  .pool-content{grid-template-columns:1fr}
+  #pool-items{grid-template-columns:1fr}
+}
+
 /* HUD paused-item badges */
 .slot.muted{background:linear-gradient(#1a1730,#0d0b1a);color:#666a86}
 .slot.muted svg.ic{filter:grayscale(1) brightness(.6);opacity:.75}
@@ -929,7 +976,7 @@ kbd{font-family:var(--font-ui);font-weight:700;font-size:11px;letter-spacing:.03
   <button id="btn-play" class="btn-primary">PLAY</button>
   <div class="best-line" id="menu-best"></div>
   <div class="menu-tools">
-    <button id="btn-menu-pool" class="pool-menu-btn" title="Choose which weapons and tomes can appear in level-up cards">WEAPONS &amp; TOMES ▾</button>
+    <button id="btn-menu-pool" class="pool-menu-btn" title="Open the compendium — every weapon, tome and item">COMPENDIUM ▾</button>
     <button id="btn-menu-settings" class="pool-menu-btn" title="Settings" aria-label="Open settings"><svg class="ic" style="font-size:13px"><use href="#ic-gear"/></svg><span>SETTINGS</span></button>
   </div>
   <div class="controls-hint">
@@ -1003,9 +1050,10 @@ kbd{font-family:var(--font-ui);font-weight:700;font-size:11px;letter-spacing:.03
       <button class="btn-primary" id="btn-resume" style="font-size:22px;padding:12px 40px 10px">RESUME</button>
       <button class="btn-secondary" id="btn-pause-stats">STATS &amp; LOADOUT</button>
       <button class="btn-secondary" id="btn-pause-restart">RESTART</button>
-      <button class="btn-secondary" id="btn-pause-pool">WEAPONS &amp; TOMES</button>
+      <button class="btn-secondary" id="btn-pause-pool">COMPENDIUM</button>
       <button class="btn-secondary" id="btn-pause-settings" title="Settings"><svg class="ic" style="font-size:15px"><use href="#ic-gear"/></svg>SETTINGS</button>
       <button class="btn-secondary" id="btn-pause-mute">SOUND: ON</button>
+      <button class="btn-secondary" id="btn-pause-main-menu" title="Leave this run and return to the main menu">MAIN MENU</button>
     </div>
   </div>
 </div>
@@ -1134,30 +1182,38 @@ kbd{font-family:var(--font-ui);font-weight:700;font-size:11px;letter-spacing:.03
   </div>
 </div>
 
-<!-- ============ WEAPONS & TOMES POOL DRAWER ============ -->
+<!-- ============ COMPENDIUM: WEAPONS · TOMES · ITEMS ============ -->
 <div id="pool-overlay" class="hidden">
-  <div id="pool-drawer" class="collapsed" role="dialog" aria-modal="true" aria-label="Weapons and Tomes pool">
+  <div id="pool-drawer" class="collapsed" role="dialog" aria-modal="true" aria-label="Compendium — weapons, tomes and items">
     <div class="pool-head">
-      <button type="button" id="pool-toggle" class="pool-toggle" aria-expanded="false" aria-controls="pool-body"><span class="pool-chev">▸</span> WEAPONS &amp; TOMES <span class="pool-count" id="pool-count">26/26 ON</span></button>
+      <button type="button" id="pool-toggle" class="pool-toggle" aria-expanded="false" aria-controls="pool-body"><span class="pool-chev">▸</span> <span class="pool-title">COMPENDIUM</span> <span class="pool-count" id="pool-count">26/26 ON</span></button>
       <button type="button" id="pool-close" class="pool-close" title="Close (Esc)" aria-label="Close">✕</button>
     </div>
     <div id="pool-body" class="pool-body hidden">
+      <div id="pool-tabs" class="pool-tabs" role="tablist" aria-label="Compendium sections"></div>
+      <div id="pool-rarities" class="pool-rarities" role="group" aria-label="Filter by rarity"></div>
+      <div id="pool-legend" class="pool-legend"></div>
       <div class="pool-actions">
         <div class="pool-note">OFF pauses equipped items &amp; removes them from level-up cards. Levels are kept. At least 8 weapons &amp; tomes stay enabled. Edit before a run from the Main Menu.</div>
         <button type="button" id="pool-all-on" class="pool-act">ALL ON</button>
         <button type="button" id="pool-reset" class="pool-act">RESET</button>
       </div>
       <div id="pool-lock" class="pool-lock" role="status">LOCKED DURING RUN · EDIT IN MENU</div>
-      <div class="pool-cols">
-        <div class="pool-group">
+      <div id="pool-content" class="pool-content">
+        <div id="pool-group-weapons" class="pool-group" data-pool-group="weapons">
           <div class="pool-gh">WEAPONS <span id="pool-w-count">21/21</span></div>
           <div id="pool-weapons" class="pool-list"></div>
         </div>
-        <div class="pool-group">
+        <div id="pool-group-tomes" class="pool-group" data-pool-group="tomes">
           <div class="pool-gh">TOMES <span id="pool-t-count">5/5</span></div>
           <div id="pool-tomes" class="pool-list"></div>
         </div>
+        <div id="pool-group-items" class="pool-group" data-pool-group="items">
+          <div class="pool-gh">ITEMS <span id="pool-i-count">15</span></div>
+          <div id="pool-items" class="pool-list"></div>
+        </div>
       </div>
+      <div id="pool-empty" class="pool-empty hidden">NO ENTRIES MATCH THIS FILTER</div>
       <div id="pool-msg" class="pool-msg" aria-live="polite"></div>
     </div>
   </div>
@@ -1390,7 +1446,7 @@ const I18N = {
   'popup.shrineAwakened': ['SHRINE AWAKENED', 'TAPINAK UYANDI'],
   'popup.die': ['DIE {face} · {name}', 'ZAR {face} · {name}'],
   'pool.minMsg': ['At least 8 items must stay enabled for level-up pools', 'Seviye atlama havuzları için en az 8 eşya etkin kalmalı'],
-  'pool.lockMsg': ['LOCKED DURING RUN — EDIT IN MENU', 'KOŞU SIRASINDA KİLİTLİ — MENÜDEN DÜZENLE'],
+  'pool.lockMsg': ['LOCKED DURING RUN · EDIT IN MENU', 'KOŞU SIRASINDA KİLİTLİ · MENÜDEN DÜZENLE'],
   'pool.sigOn': ['SIG ON', 'İMZA AÇIK'],
   'pool.on': ['ON', 'AÇIK'],
   'pool.off': ['OFF', 'KAPALI'],
@@ -1399,8 +1455,16 @@ const I18N = {
   'pool.minMsgShort': ['MINIMUM 8 ITEMS KEPT ENABLED', 'EN AZ 8 EŞYA ETKİN TUTULDU'],
   'pool.resetMsg': ['POOL RESET · ALL ITEMS ON', 'HAVUZ SIFIRLANDI · TÜM EŞYALAR AÇIK'],
   'pool.count': ['{on}/{total} ON', '{on}/{total} AÇIK'],
-  'pool.menuBtn': ['WEAPONS & TOMES · {on}/{total} ▾', 'SİLAHLAR & TOMARLAR · {on}/{total} ▾'],
-  'pool.menuTitle': ['Choose which weapons and tomes can appear in level-up cards', 'Hangi silah ve tomarın seviye atlama kartlarında çıkabileceğini seç']
+  'pool.menuBtn': ['COMPENDIUM · {total} ▾', 'KODEX · {total} ▾'],
+  'pool.menuTitle': ['Open the compendium — every weapon, tome and item', 'Kodeksi aç — tüm silahlar, tomar ve eşyalar'],
+  'pool.tab.all': ['ALL', 'TÜMÜ'],
+  'pool.tab.weapons': ['WEAPONS', 'SİLAHLAR'],
+  'pool.tab.tomes': ['TOMES', 'TOMARLAR'],
+  'pool.tab.items': ['ITEMS', 'EŞYALAR'],
+  'pool.rarity.all': ['ALL RARITIES', 'TÜM NADİRLİKLER'],
+  'pool.legend.title': ['TOME RARITY MULTIPLIER', 'TOMAR NADİRLİK ÇARPANI'],
+  'pool.legend.levels': ['BY TOME LEVEL: L1–3 · L4 · L5', 'TOMAR SEVİYESİNE GÖRE: L1–3 · L4 · L5'],
+  'pool.empty': ['NO ENTRIES MATCH THIS FILTER', 'BU FİLTREYE UYAN KAYIT YOK']
 };
 
 
@@ -1465,10 +1529,17 @@ const TR_EXACT = {
   'RESUME': 'DEVAM ET',
   'STATS & LOADOUT': 'İSTATİSTİK & EKİPMAN',
   'RESTART': 'YENİDEN BAŞLA',
+  'MAIN MENU': 'ANA MENÜ',
+  'Leave this run and return to the main menu': 'Bu koşuyu bırak ve ana menüye dön',
+  'COMPENDIUM': 'KODEX',
+  'Compendium — weapons, tomes and items': 'Kodeks — silahlar, tomar ve eşyalar',
+  'Compendium sections': 'Kodeks bölümleri',
+  'Filter by rarity': 'Nadirlik filtresi',
   'WEAPONS & TOMES': 'SİLAHLAR & TOMARLAR',
   'WEAPONS & TOMES ▾': 'SİLAHLAR & TOMARLAR ▾',
   'WEAPONS': 'SİLAHLAR',
   'TOMES': 'TOMARLAR',
+  'ITEMS': 'EŞYALAR',
   'CHAMPION': 'ŞAMPİYON',
   'PERMANENT BOONS': 'KALICI NİMETLER',
   'YOU FELL': 'DÜŞTÜN',
@@ -1882,7 +1953,8 @@ const I18N_SKIP_IDS = [
   'cards', 'shrine-cards', 'chest-reward', 'chest-sub', 'chest-hint', 'lvl-heading', 'lvl-sub',
   'stats-grid', 'stats-loadout', 'stats-boons', 'stats-char-sub', 'stats-loadout-sub', 'stats-boons-sub',
   'go-char', 'go-time', 'go-kills', 'go-level', 'go-gold', 'go-best',
-  'pool-count', 'pool-weapons', 'pool-tomes', 'pool-w-count', 'pool-t-count', 'pool-msg',
+  'pool-count', 'pool-weapons', 'pool-tomes', 'pool-items', 'pool-w-count', 'pool-t-count', 'pool-i-count', 'pool-msg',
+  'pool-tabs', 'pool-rarities', 'pool-legend', 'pool-empty',
   'set-lang', 'master-val', 'sfx-val', 'shake-val', 'hpbars-val', 'hint-val', 'minimap-opacity-val',
   'set-mute', 'set-dmg', 'set-minimap', 'btn-minimap', 'btn-hp', 'btn-mute', 'btn-pause-mute', 'dmg-layer'
 ];
@@ -1992,13 +2064,6 @@ function applyLanguage() {
   if (el.cursePromptText) el.cursePromptText.textContent = t('curse.prompt');
   const curseTag = el.curseCounter && el.curseCounter.querySelector('.curse-tag');
   if (curseTag) curseTag.textContent = t('curse.tag');
-  if (el.btnMenuPool) {
-    el.btnMenuPool.title = t('pool.menuTitle');
-    el.btnMenuPool.textContent = t('pool.menuBtn', {
-      on: ITEM_IDS.weapons.filter(id => itemOn('weapons', id)).length + ITEM_IDS.tomes.filter(id => itemOn('tomes', id)).length,
-      total: ITEM_IDS.weapons.length + ITEM_IDS.tomes.length
-    });
-  }
   if (el.setLang) el.setLang.setAttribute('aria-label', lang === 'tr' ? 'Dil' : 'Language');
 
   updateChestPrompt();
@@ -6943,7 +7008,8 @@ let runElapsedSeconds = 0, swarmActive = false;
 const swarm = { nextAt: SWARM_PERIOD, startedAt: -1, endsAt: -1, count: 0 };
 function bossCurseScale() {
   const n = run.bossCurseCount | 0;
-  return { count: n, hpMul: 1 + BOSS_CURSE_HP_MUL * n, dmgMul: 1 + BOSS_CURSE_DMG_MUL * n, lootMul: 1 + BOSS_CURSE_LOOT_MUL * n };
+  const r = v => +v.toFixed(4); // keeps displayed multipliers clean (2 stacks -> 1.36, not 1.3599999999999999)
+  return { count: n, hpMul: r(1 + BOSS_CURSE_HP_MUL * n), dmgMul: r(1 + BOSS_CURSE_DMG_MUL * n), lootMul: r(1 + BOSS_CURSE_LOOT_MUL * n) };
 }
 function resetSwarmRun() {
   runElapsedSeconds = 0; swarmActive = false;
@@ -7315,7 +7381,7 @@ const el = {
   btnChest: $('btn-chest'), chestLabel: $('chest-label'), chestCost: $('chest-cost'),
   screenChest: $('screen-chest'), chestRig: $('chest-rig'), chestReward: $('chest-reward'), chestSub: $('chest-sub'), chestHint: $('chest-hint'),
   cards: $('cards'), lvlHeading: $('lvl-heading'), lvlSub: $('lvl-sub'), menuBest: $('menu-best'),
-  btnPlay: $('btn-play'), btnResume: $('btn-resume'), btnPauseRestart: $('btn-pause-restart'), btnPauseMute: $('btn-pause-mute'), btnAgain: $('btn-again'),
+  btnPlay: $('btn-play'), btnResume: $('btn-resume'), btnPauseRestart: $('btn-pause-restart'), btnPauseMute: $('btn-pause-mute'), btnPauseMainMenu: $('btn-pause-main-menu'), btnAgain: $('btn-again'),
   goTime: $('go-time'), goKills: $('go-kills'), goLevel: $('go-level'), goGold: $('go-gold'), goBest: $('go-best'), newBest: $('new-best'),
   charCards: $('char-cards'), charPrev: $('char-prev'), charNext: $('char-next'),
   charChip: $('char-chip'), chipCharUse: $('chip-char-use'), chipCharName: $('chip-char-name'), chipCharTrait: $('chip-char-trait'),
@@ -7323,6 +7389,8 @@ const el = {
   btnMenuPool: $('btn-menu-pool'), btnPausePool: $('btn-pause-pool'), poolOverlay: $('pool-overlay'), poolDrawer: $('pool-drawer'),
   poolToggle: $('pool-toggle'), poolClose: $('pool-close'), poolBody: $('pool-body'), poolAllOn: $('pool-all-on'), poolReset: $('pool-reset'),
   poolMsg: $('pool-msg'), poolCount: $('pool-count'), poolWeapons: $('pool-weapons'), poolTomes: $('pool-tomes'), poolWCount: $('pool-w-count'), poolTCount: $('pool-t-count'),
+  poolTabs: $('pool-tabs'), poolRarities: $('pool-rarities'), poolLegend: $('pool-legend'), poolContent: $('pool-content'), poolEmpty: $('pool-empty'),
+  poolItems: $('pool-items'), poolICount: $('pool-i-count'), poolGroupWeapons: $('pool-group-weapons'), poolGroupTomes: $('pool-group-tomes'), poolGroupItems: $('pool-group-items'),
   poolLock: $('pool-lock'), floorHint: $('floor-hint'), dmgLayer: $('dmg-layer'),
   screenSettings: $('screen-settings'), btnMenuSettings: $('btn-menu-settings'), btnPauseSettings: $('btn-pause-settings'),
   setMaster: $('set-master'), masterVal: $('master-val'), setMute: $('set-mute'), setSfx: $('set-sfx'), sfxVal: $('sfx-val'),
@@ -7672,28 +7740,120 @@ function poolFeedback(text) {
   clearTimeout(poolMsgTimer);
   poolMsgTimer = setTimeout(() => el.poolMsg.classList.remove('show'), 1900);
 }
-function poolRowHTML(kind, id, def) {
+const POOL_TABS = ['all', 'weapons', 'tomes', 'items'];
+const POOL_RARITY_TIERS = ['common', 'rare', 'epic', 'legendary'];
+const TOME_RARITY_MULT = { common: 1.0, rare: 1.5, epic: 2.0 };
+let poolTab = 'all';
+let poolRarity = 'all';
+function poolEsc(v) {
+  return String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+function poolRarityColor(r) { return (RARITY[r] || RARITY.common).color; }
+function weaponRarityOf(id) { const d = WEAPON_MAP[id]; return d && RARITY[d.rarityNew] ? d.rarityNew : 'common'; }
+function tomeRarityOf(id) {
+  const d = TOMES[id];
+  if (!d) return 'common';
+  const lvl = Math.min(d.max || 5, Math.max(1, Math.floor(Number(player.tomes && player.tomes[id]) || 0)));
+  return tomeUpRarity(lvl);
+}
+function itemRarityOf(def) { return def && ITEM_RARITIES.includes(def.rarity) ? def.rarity : 'common'; }
+function poolCatalog() {
+  return {
+    weapons: ITEM_IDS.weapons.map(id => {
+      const def = WEAPON_MAP[id];
+      return def ? { kind: 'weapons', id, def, rarity: weaponRarityOf(id) } : null;
+    }).filter(Boolean),
+    tomes: ITEM_IDS.tomes.map(id => {
+      const def = TOMES[id];
+      return def ? { kind: 'tomes', id, def, rarity: tomeRarityOf(id) } : null;
+    }).filter(Boolean),
+    items: ITEM_LIST.map(def => ({ kind: 'items', id: def.id, def, rarity: itemRarityOf(def) }))
+  };
+}
+function poolRowHTML(kind, id, def, rarity) {
+  const r = rarity || (kind === 'weapons' ? weaponRarityOf(id) : 'common');
   const on = itemOn(kind, id);
   const sig = kind === 'weapons' && id === currentChar.weapon;
   const locked = poolLocked();
   const pill = on ? (sig ? t('pool.sigOn') : t('pool.on')) : t('pool.off');
-  return `<button type="button" class="pool-row${on ? '' : ' off'}${sig ? ' sig' : ''}${locked ? ' locked' : ''}" data-kind="${kind}" data-id="${id}" role="switch" aria-checked="${on}" style="--pr:${def.color}" title="${locked ? t('pool.lockMsg') : def.name + ' — ' + trDesc(def.desc)}"><span class="pr-ic"><svg class="ic"><use href="#${def.icon}"/></svg></span><span class="pr-name">${def.name.toUpperCase()}</span><span class="pool-pill">${pill}</span></button>`;
+  const desc = trDesc(def.desc || '');
+  const fx = trLine((Array.isArray(def.newLines) ? def.newLines : []).join(' · '));
+  const tip = locked ? t('pool.lockMsg') : def.name + (desc ? ' — ' + desc : '') + (fx ? ' · ' + fx : '');
+  return `<button type="button" class="pool-row${on ? '' : ' off'}${sig ? ' sig' : ''}${locked ? ' locked' : ''}" data-kind="${kind}" data-id="${id}" data-rarity="${r}" role="switch" aria-checked="${on}" style="--pr:${def.color}" title="${poolEsc(tip)}"><span class="pr-ic"><svg class="ic"><use href="#${def.icon}"/></svg></span><span class="pr-main"><span class="pr-top"><span class="pr-name">${poolEsc(def.name.toUpperCase())}</span><span class="pr-rar" style="--rr:${poolRarityColor(r)}">${rarityLabel(r)}</span></span>${fx ? `<span class="pr-desc">${poolEsc(fx)}</span>` : ''}</span><span class="pool-pill">${pill}</span></button>`;
+}
+function poolItemRowHTML(def, rarity) {
+  const r = rarity || itemRarityOf(def);
+  const desc = trDesc(def.desc || '');
+  const fx = trLine((typeof def.lines === 'function' ? def.lines(1) : []).filter(Boolean).join(' · '));
+  const tip = def.name + (desc ? ' — ' + desc : '') + (fx ? ' · ' + fx : '');
+  return `<div class="pool-row pool-item" data-kind="items" data-id="${def.id}" data-rarity="${r}" style="--pr:${poolRarityColor(r)}" title="${poolEsc(tip)}"><span class="pr-ic"><svg class="ic"><use href="#${def.icon}"/></svg></span><span class="pr-main"><span class="pr-top"><span class="pr-name">${poolEsc(def.name.toUpperCase())}</span><span class="pr-rar" style="--rr:${poolRarityColor(r)}">${rarityLabel(r)}</span></span><span class="pr-desc">${poolEsc(desc)}</span>${fx ? `<span class="pr-fx">${poolEsc(fx)}</span>` : ''}</span></div>`;
 }
 function updatePoolUI() {
   if (!el.poolWeapons) return;
   const locked = poolLocked();
-  el.poolWeapons.innerHTML = ITEM_IDS.weapons.map(id => poolRowHTML('weapons', id, WEAPONS[id])).join('');
-  el.poolTomes.innerHTML = ITEM_IDS.tomes.map(id => poolRowHTML('tomes', id, TOMES[id])).join('');
-  const wOn = ITEM_IDS.weapons.filter(id => itemOn('weapons', id)).length;
-  const tOn = ITEM_IDS.tomes.filter(id => itemOn('tomes', id)).length;
-  el.poolWCount.textContent = `${wOn}/${ITEM_IDS.weapons.length}`;
-  el.poolTCount.textContent = `${tOn}/${ITEM_IDS.tomes.length}`;
-  el.poolCount.textContent = t('pool.count', { on: wOn + tOn, total: ITEM_IDS.weapons.length + ITEM_IDS.tomes.length });
+  const catalog = poolCatalog();
+  const all = [...catalog.weapons, ...catalog.tomes, ...catalog.items];
+  const tabLists = { all, weapons: catalog.weapons, tomes: catalog.tomes, items: catalog.items };
+  const matchesRarity = list => poolRarity === 'all' ? list.length : list.filter(e => e.rarity === poolRarity).length;
+  const rarityOk = e => poolRarity === 'all' || e.rarity === poolRarity;
+
+  el.poolTabs.innerHTML = POOL_TABS.map(tab =>
+    `<button type="button" class="pool-tab${poolTab === tab ? ' on' : ''}" data-pool-tab="${tab}" role="tab" aria-selected="${poolTab === tab}">${t('pool.tab.' + tab)} <span class="pool-tab-count">${matchesRarity(tabLists[tab])}</span></button>`
+  ).join('');
+  const currentTab = tabLists[poolTab] || all;
+  el.poolRarities.innerHTML = ['all', ...POOL_RARITY_TIERS].map(r => {
+    const n = r === 'all' ? currentTab.length : currentTab.filter(e => e.rarity === r).length;
+    const label = r === 'all' ? t('pool.rarity.all') : rarityLabel(r);
+    const style = r === 'all' ? '' : ` style="--rr:${poolRarityColor(r)}"`;
+    return `<button type="button" class="pool-rarity${poolRarity === r ? ' on' : ''}" data-pool-rarity="${r}" aria-pressed="${poolRarity === r}"${style}>${label} <span class="pool-rarity-count">${n}</span></button>`;
+  }).join('');
+  if (el.poolLegend) {
+    const tiers = POOL_RARITY_TIERS.slice(0, 3).map(r =>
+      `<span class="pl-tier" style="--rr:${poolRarityColor(r)}">${rarityLabel(r)} <b>${TOME_RARITY_MULT[r].toFixed(1)}x</b></span>`
+    ).join('');
+    el.poolLegend.innerHTML = `<span class="pl-title">${t('pool.legend.title')}</span>${tiers}<span class="pl-note">${t('pool.legend.levels')}</span>`;
+  }
+
+  const weapons = catalog.weapons.filter(rarityOk);
+  const tomes = catalog.tomes.filter(rarityOk);
+  const items = catalog.items.filter(rarityOk);
+  el.poolWeapons.innerHTML = weapons.map(e => poolRowHTML('weapons', e.id, e.def, e.rarity)).join('');
+  el.poolTomes.innerHTML = tomes.map(e => poolRowHTML('tomes', e.id, e.def, e.rarity)).join('');
+  if (el.poolItems) el.poolItems.innerHTML = items.map(e => poolItemRowHTML(e.def, e.rarity)).join('');
+
+  const groups = [
+    { key: 'weapons', el: el.poolGroupWeapons, count: weapons.length },
+    { key: 'tomes', el: el.poolGroupTomes, count: tomes.length },
+    { key: 'items', el: el.poolGroupItems, count: items.length }
+  ];
+  const shown = [];
+  let shownCount = 0;
+  for (const g of groups) {
+    const visible = (poolTab === 'all' || poolTab === g.key) && g.count > 0;
+    if (g.el) { g.el.classList.toggle('hidden', !visible); g.el.classList.remove('solo'); }
+    if (visible) { shown.push(g); shownCount += g.count; }
+  }
+  if (shown.length === 1 && shown[0].el) shown[0].el.classList.add('solo');
+  if (el.poolContent) el.poolContent.classList.toggle('hidden', shownCount === 0);
+  if (el.poolEmpty) {
+    el.poolEmpty.textContent = t('pool.empty');
+    el.poolEmpty.classList.toggle('hidden', shownCount > 0);
+  }
+
+  const wOn = catalog.weapons.filter(e => itemOn('weapons', e.id)).length;
+  const tOn = catalog.tomes.filter(e => itemOn('tomes', e.id)).length;
+  el.poolWCount.textContent = `${wOn}/${catalog.weapons.length}`;
+  el.poolTCount.textContent = `${tOn}/${catalog.tomes.length}`;
+  if (el.poolICount) el.poolICount.textContent = String(catalog.items.length);
+  el.poolCount.textContent = t('pool.count', { on: wOn + tOn, total: catalog.weapons.length + catalog.tomes.length });
   if (el.btnMenuPool) {
-    el.btnMenuPool.textContent = t('pool.menuBtn', { on: wOn + tOn, total: ITEM_IDS.weapons.length + ITEM_IDS.tomes.length });
+    el.btnMenuPool.textContent = t('pool.menuBtn', { total: all.length });
     el.btnMenuPool.title = t('pool.menuTitle');
   }
-  if (el.poolLock) el.poolLock.classList.toggle('show', locked);
+  if (el.poolLock) {
+    el.poolLock.textContent = t('pool.lockMsg');
+    el.poolLock.classList.toggle('show', locked);
+  }
   if (el.poolDrawer) el.poolDrawer.classList.toggle('locked', locked);
 }
 function syncTogglesToRun() {
@@ -7760,6 +7920,8 @@ function openPoolDrawer() {
 function closePoolDrawer() {
   el.poolOverlay.classList.add('hidden');
   el.poolMsg.classList.remove('show');
+  clearTimeout(poolMsgTimer);
+  poolMsgTimer = 0;
 }
 
 /* ---- Character select UI ---- */
@@ -7950,25 +8112,26 @@ function renderGameOverBest() {
   el.goBest.textContent = b ? t('best.runShort', { time: fmtTime(b.time), kills: b.kills, level: b.level }) : '—';
 }
 function showMenu() {
+  // Entering the menu is a full transient wipe: every run loop, timer, bounce and
+  // pick-up is dropped, while preferences (settings, pool toggles, loadout, minimap) stay.
   state = 'menu'; keys.clear();
-  dismissSettings();
-  closePoolDrawer();
-  closeShrineDraft();
-  resetChestRun(true);
-  resetItemStacks();
-  clearAllBoons();
-  clearEnemyBars();
-  resetPineFade();
+  wipeRunTransient();
   el.hud.classList.add('hidden');
   el.screenLevelup.classList.add('hidden'); el.screenPause.classList.add('hidden'); el.screenGameover.classList.add('hidden');
   el.screenShrine.classList.add('hidden'); el.screenStats.classList.add('hidden');
   el.bossBar.classList.add('hidden');
   el.screenMenu.classList.remove('hidden');
-  clearWeaponVfx();
-  resetCombatRig();
   updatePoolUI();
   updateBestUI();
   updateFloorHint(true);
+  updateSwarmUI(true);
+  renderLoadoutHud();
+}
+function returnToMainMenu() {
+  // Pause → Main Menu: a new runSeq invalidates every delayed callback from the abandoned run.
+  runSeq++;
+  Sfx.select();
+  showMenu();
 }
 function pauseGame() {
   if (state === 'shrine') closeShrineDraft(); // closing a draft burns the shrine (single-use), then the pause panel opens
@@ -9732,7 +9895,8 @@ function minimapSnapshot() {
   const markers = [];
   for (const s of shrineFx) markers.push(mk('shrine', s.index, s.x, s.z, s.active));
   for (const c of chests) markers.push(mk('chest', c.index, c.x, c.z, c.active));
-  for (const cs of cursedShrines) markers.push(mk('curse', cs.index, cs.x, cs.z, cs.active && cs.group.visible));
+  // Pool slots that were never placed this run (group hidden) have no world position; keep them out of the marker list.
+  for (const cs of cursedShrines) if (cs.group.visible) markers.push(mk('curse', cs.index, cs.x, cs.z, cs.active && cs.group.visible));
   const pCell = mmCellIndexAt(player.x, player.z), pxy = toCss(player.x, player.z);
   return {
     enabled: !!settings.minimap, opacity: settings.minimapOpacity, cssVar: panel ? panel.style.getPropertyValue('--mm-op') : '',
@@ -10012,14 +10176,15 @@ window.__fps = 0;
 /* ============================== 17. RUN LIFECYCLE ============================== */
 let runSeq = 0;
 
-function startGame() {
-  runSeq++;
+// Shared transient wipe for startGame() and showMenu()/returnToMainMenu().
+// Preferences (settings, pool toggles, loadout drawer state, minimap) are intentionally untouched.
+function wipeRunTransient() {
   keys.clear();
   closeShrineDraft();
   resetChestRun(true);
   resetItemStacks();
   dismissSettings();
-  reloadPoolFromStorageForRun();
+  closePoolDrawer();
   if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
 
   // wipe transient world state
@@ -10049,7 +10214,6 @@ function startGame() {
 
   // player fresh from the drawer — signature weapon + passives come from the chosen character
   const ch = currentChar;
-  closePoolDrawer();
   applyCharacterVisuals();
   player.x = 0; player.z = 0; player.groundY = heightAt(0, 0); player.jumpY = 0; player.vy = 0; player.vx = 0; player.vz = 0;
   player.dirX = 0; player.dirZ = 1; player.inputX = 0; player.inputZ = 0; player.facing = Math.PI;
@@ -10083,9 +10247,16 @@ function startGame() {
   player.mesh.scale.set(1, 1, 1);
   player.mesh.visible = true;
   player.mat.emissive.setRGB(0, 0, 0);
+  if (el.cards) el.cards.innerHTML = '';
+  resetPineFade();
+}
+
+function startGame() {
+  runSeq++;
+  reloadPoolFromStorageForRun();
+  wipeRunTransient();
 
   // overlays
-  el.cards.innerHTML = '';
   el.screenMenu.classList.add('hidden');
   el.screenLevelup.classList.add('hidden');
   el.screenPause.classList.add('hidden');
@@ -10385,6 +10556,7 @@ document.addEventListener('visibilitychange', () => {
 el.btnPlay.addEventListener('click', startGame);
 el.btnAgain.addEventListener('click', startGame);
 el.btnPauseRestart.addEventListener('click', startGame);
+el.btnPauseMainMenu.addEventListener('click', returnToMainMenu);
 el.btnResume.addEventListener('click', resumeGame);
 el.btnPauseMute.addEventListener('click', toggleMute);
 el.btnMute.addEventListener('click', toggleMute);
@@ -10392,7 +10564,7 @@ el.btnPause.addEventListener('click', togglePause);
 el.btnHp.addEventListener('click', () => { cycleHpBarsMode(); Sfx.init(); Sfx.resume(); Sfx.select(); });
 el.btnPauseStats.addEventListener('click', openStats);
 if (el.btnMinimap) el.btnMinimap.addEventListener('click', () => { Sfx.init(); Sfx.resume(); toggleMinimap(); Sfx.select(); });
-for (const b of [el.btnPlay, el.btnAgain, el.btnResume, el.btnPauseRestart, el.btnPauseMute, el.btnMute, el.btnPause, el.btnHp, el.btnMinimap, el.btnPauseStats]) {
+for (const b of [el.btnPlay, el.btnAgain, el.btnResume, el.btnPauseRestart, el.btnPauseMute, el.btnMute, el.btnPause, el.btnHp, el.btnMinimap, el.btnPauseStats, el.btnPauseMainMenu]) {
   if (b) b.addEventListener('mouseenter', () => Sfx.hover());
 }
 el.charCards.addEventListener('click', ev => { const card = ev.target.closest('.char-card'); if (card) selectCharacter(card.dataset.char); });
@@ -10429,10 +10601,26 @@ el.poolReset.addEventListener('click', resetPoolToggles);
 el.poolOverlay.addEventListener('click', ev => {
   if (ev.target === el.poolOverlay) { closePoolDrawer(); return; }
   const row = ev.target.closest('.pool-row');
-  if (row) togglePoolItem(row.dataset.kind, row.dataset.id);
+  if (row && !row.classList.contains('pool-item')) togglePoolItem(row.dataset.kind, row.dataset.id);
 });
 el.poolOverlay.addEventListener('mouseover', ev => { if (ev.target.closest('.pool-row')) Sfx.hover(); });
-for (const b of [el.btnMenuPool, el.btnPausePool, el.btnPauseRestart]) b.addEventListener('mouseenter', () => Sfx.hover());
+if (el.poolTabs) el.poolTabs.addEventListener('click', ev => {
+  const btn = ev.target.closest('[data-pool-tab]');
+  if (!btn || !POOL_TABS.includes(btn.dataset.poolTab)) return;
+  poolTab = btn.dataset.poolTab;
+  updatePoolUI();
+  Sfx.select();
+});
+if (el.poolRarities) el.poolRarities.addEventListener('click', ev => {
+  const btn = ev.target.closest('[data-pool-rarity]');
+  if (!btn) return;
+  const r = btn.dataset.poolRarity;
+  if (r !== 'all' && !POOL_RARITY_TIERS.includes(r)) return;
+  poolRarity = r;
+  updatePoolUI();
+  Sfx.select();
+});
+for (const b of [el.btnMenuPool, el.btnPausePool, el.btnPauseRestart, el.btnPauseMainMenu]) b.addEventListener('mouseenter', () => Sfx.hover());
 
 // Settings overlay
 el.btnMenuSettings.addEventListener('click', openSettings);
@@ -10509,7 +10697,6 @@ player.x = 0; player.z = 0; player.groundY = heightAt(0, 0);
 player.group.position.set(0, player.groundY, 0);
 player.group.rotation.y = player.facing;
 applyCharacterVisuals();
-resetInteractables();
 updateBuffUI();
 applyLanguage();
 updateAmbient(0, 0);
