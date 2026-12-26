@@ -1,6 +1,7 @@
 # kappabonk
 
 EN: Fast-paced roguelike action featuring tiered items, 22 Tomes, and cursed boss shrines.
+
 TR: Kademeli nadirlikli eşyalar, 22 Tome ve lanetli boss sunaklarıyla ilerleyen tempolu roguelike aksiyon oyunu.
 
 EN:
