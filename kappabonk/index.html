@@ -62,6 +62,13 @@ svg.ic{width:1em;height:1em;display:block;fill:currentColor;overflow:visible}
 #boss-name{position:absolute;left:12px;top:0;bottom:0;display:flex;align-items:center;font-family:var(--font-title);font-weight:700;font-size:14px;letter-spacing:.06em;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.95),0 1px 0 var(--ink);white-space:nowrap;z-index:2}
 #boss-hp{position:absolute;right:12px;top:0;bottom:0;display:flex;align-items:center;font-family:var(--font-ui);font-weight:700;font-size:11.5px;font-variant-numeric:tabular-nums;letter-spacing:.03em;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.95),0 1px 0 var(--ink);white-space:nowrap;z-index:2}
 
+/* Swarm Wave: loud incoming banner, subtle live-window pill */
+#swarm-banner{position:absolute;left:50%;top:20%;transform:translateX(-50%) scale(1);z-index:6;padding:10px 30px 9px;background:linear-gradient(180deg,#ff6a3a,#c81e3a);border:4px solid var(--ink);border-radius:12px;box-shadow:0 5px 0 rgba(0,0,0,.55),0 0 36px rgba(255,80,60,.65);font-family:var(--font-title);font-size:clamp(20px,3.2vw,34px);line-height:1;letter-spacing:.06em;color:#fff;text-shadow:0 3px 0 var(--ink);white-space:nowrap;pointer-events:none;animation:swarmWarn .45s steps(2,end) infinite}
+@keyframes swarmWarn{0%,100%{transform:translateX(-50%) scale(1);filter:brightness(1)}50%{transform:translateX(-50%) scale(1.045);filter:brightness(1.25)}}
+#swarm-indicator{position:absolute;left:50%;top:116px;transform:translateX(-50%);z-index:5;display:flex;align-items:center;gap:7px;padding:4px 12px 3px;background:linear-gradient(#3a1626,#1e0b18);border:2px solid var(--ink);border-radius:8px;box-shadow:0 2px 0 rgba(0,0,0,.5),0 0 14px rgba(255,79,225,.35);font-family:var(--font-ui);font-weight:700;font-size:10.5px;letter-spacing:.08em;color:#ffb7e6;text-shadow:0 1px 0 var(--ink);white-space:nowrap;pointer-events:none}
+#swarm-indicator .swarm-dot{width:8px;height:8px;border-radius:50%;background:#ff4fe1;box-shadow:0 0 8px #ff4fe1;animation:swarmDot .6s ease-in-out infinite alternate}
+@keyframes swarmDot{from{opacity:.35;transform:scale(.8)}to{opacity:1;transform:scale(1.15)}}
+
 /* Bottom-left: loadout, HP, dash */
 #bottom-left{position:absolute;left:16px;bottom:16px;display:flex;flex-direction:column;gap:8px;align-items:flex-start;max-width:46vw}
 /* Collapsible loadout panel (weapons, tomes, items). Width leaves centre clear for channel + chest prompts. */
@@ -900,6 +907,8 @@ kbd{font-family:var(--font-ui);font-weight:700;font-size:11px;letter-spacing:.03
   </div>
   <div id="loadout-tooltip" class="hidden" role="tooltip"></div>
   <div id="floor-hint">WASD MOVE · SPACE JUMP · SHIFT DASH · TAB STATS · H HP BARS · I LOADOUT · N MINIMAP · ESC PAUSE · HOLD NEAR SHRINES FOR BOONS · PRESS E AT CHESTS · CURSED SHRINES ADD BOSSES</div>
+  <div id="swarm-banner" class="hidden" role="alert" aria-live="assertive"><span id="swarm-banner-text">SWARM INCOMING!</span></div>
+  <div id="swarm-indicator" class="hidden" role="status" aria-live="polite"><i class="swarm-dot"></i><span id="swarm-indicator-text"></span></div>
 </div>
 
 <!-- ============ MAIN MENU ============ -->
@@ -1320,11 +1329,13 @@ const I18N = {
   'curse.banner': ['BOSS CURSE +1 · NEXT WAVE ×{n}', 'PATRON LANETİ +1 · SIRADAKİ DALGA ×{n}'],
   'world.left': ['{n} LEFT', '{n} KALDI'],
   'world.none': ['NONE', 'YOK'],
-  'world.shrinesTitle': ['Shrines: {left} of {total} active — claimed shrines relight on a timer', 'Tapınaklar: {left}/{total} etkin — alınan tapınaklar zamanlayıcıyla yeniden yanar'],
+  'world.shrinesTitle': ['Shrines: {left} of {total} still active — claimed shrines stay dark until the next run', 'Tapınaklar: {left}/{total} hâlâ etkin — alınan tapınaklar yeni tura kadar sönük kalır'],
   'world.chestsTitle': ['Gold Chests: {left} of {total} world chests still unopened — the top-right button buys from its own stock', 'Altın Sandıklar: {left}/{total} dünya sandığı hâlâ açılmadı — sağ üstteki düğme kendi stoğundan satın alır'],
   'world.curseTitle': ['Boss Curse +{n} — next Boss wave spawns {bosses} boss{suffix} · {tail}', 'Patron Laneti +{n} — sıradaki Patron dalgası {bosses} patron çıkarır · {tail}'],
   'world.curseTailMany': ['{n} cursed shrine{suffix} left to claim', 'alınacak {n} lanetli tapınak kaldı'],
   'world.curseTailNone': ['no cursed shrines on this map', 'bu haritada lanetli tapınak yok'],
+  'swarm.incoming': ['SWARM INCOMING!', 'SÜRÜ GELİYOR!'],
+  'swarm.active': ['SWARM WAVE · {s}s', 'SÜRÜ DALGASI · {s}sn'],
   'shrine.channel': ['SHRINE OF THE CLEARING · HOLD', 'AÇIKLIK TAPINAĞI · BASILI TUT'],
   'shrine.permanentBoon': ['PERMANENT BOON', 'KALICI NİMET'],
   'shrine.permLine': ['PERMANENT · ×{n}', 'KALICI · ×{n}'],
@@ -1867,7 +1878,7 @@ const I18N_SKIP_IDS = [
   'boss-bar', 'boss-name', 'boss-hp', 'timer', 'buff-bar', 'gold-val', 'kill-val', 'curse-val', 'curse-counter',
   'btn-chest', 'chest-label', 'chest-cost', 'loadout-badge', 'weapon-slots', 'tome-slots', 'item-bar', 'loadout-tooltip',
   'world-shrines-left', 'world-shrines-total', 'world-chests-left', 'world-chests-total', 'world-curse-val', 'world-curse-shrines',
-  'channel-label', 'channel-pct', 'chest-prompt-text', 'curse-prompt-text', 'floor-hint', 'menu-best', 'btn-menu-pool',
+  'channel-label', 'channel-pct', 'chest-prompt-text', 'curse-prompt-text', 'floor-hint', 'menu-best', 'btn-menu-pool', 'swarm-banner', 'swarm-indicator',
   'cards', 'shrine-cards', 'chest-reward', 'chest-sub', 'chest-hint', 'lvl-heading', 'lvl-sub',
   'stats-grid', 'stats-loadout', 'stats-boons', 'stats-char-sub', 'stats-loadout-sub', 'stats-boons-sub',
   'go-char', 'go-time', 'go-kills', 'go-level', 'go-gold', 'go-best',
@@ -1956,6 +1967,7 @@ function applyLanguage() {
   uiCache.cursePromptKey = ''; uiCache.curseCount = -1; uiCache.heroHintId = '';
   uiCache.chestLabel = ''; uiCache.chestTitle = ''; uiCache.chestCost = -1;
   uiCache.chestDisabled = null; uiCache.chestOpening = null; uiCache.hintShown = null;
+  uiCache.swarmBanner = null; uiCache.swarmIndicator = null;
 
   refreshSettingsUI();
   applyHpBarsMode(settings.hpBars, false);
@@ -1970,6 +1982,7 @@ function applyLanguage() {
   updateTimerUI();
   updateCurseUI();
   updateWorldHud();
+  updateSwarmUI(true);
   renderLoadoutHud();
   updateBuffUI();
 
@@ -5305,13 +5318,14 @@ function killEnemy(e, opts = {}) {
   const diffMul = 1 + (stats.difficulty || 0) * 0.5; // Dread Knight: harder foes pay out more
   const killGoldMul = (ITEM_EVENTS.onKill(e, {}) || {}).goldMul || stats.killGoldMul || 1;
   if (e.boss) {
+    const curseLootMul = bossCurseScale().lootMul; // persistent curse: boss rewards scale with the same stacks
     Sfx.bossDie(); addShake(1.0); hitstop = Math.max(hitstop, 0.1); punchFov(5);
     burst(e.x, gy + e.hitY, e.z, 48, [cols[0], cols[1], 0xffd23e, 0xffffff], 10, 0.36, 1.0, 16, 5);
     spawnRing(e.x, gy + 0.18, e.z, { r0: 1, r1: 15, life: 0.7, color: 0xff5cf0, op: 1 });
     spawnRing(e.x, gy + 0.18, e.z, { r0: 1, r1: 9, life: 0.55, color: 0xffd23e, op: 0.9 });
-    for (let i = 0; i < 5; i++) { const a = rand(TAU), rr = rand(1.4, 4.2); spawnGem(e.x + Math.cos(a) * rr, e.z + Math.sin(a) * rr, 25 * diffMul, true); }
-    for (let i = 0; i < 12; i++) { const a = rand(TAU), rr = rand(0.4, 3); dropKillCoin(e.x + Math.cos(a) * rr, e.z + Math.sin(a) * rr, Math.max(1, Math.round(randInt(2, 5) * diffMul)), killGoldMul); }
-    spawnHeart(e.x, e.z, 30);
+    for (let i = 0; i < 5; i++) { const a = rand(TAU), rr = rand(1.4, 4.2); spawnGem(e.x + Math.cos(a) * rr, e.z + Math.sin(a) * rr, 25 * diffMul * curseLootMul, true); }
+    for (let i = 0; i < 12; i++) { const a = rand(TAU), rr = rand(0.4, 3); dropKillCoin(e.x + Math.cos(a) * rr, e.z + Math.sin(a) * rr, Math.max(1, Math.round(randInt(2, 5) * diffMul * curseLootMul)), killGoldMul); }
+    spawnHeart(e.x, e.z, Math.round(30 * curseLootMul));
     // Stacked bosses: hand the bar to the next living boss instead of dropping it while one still stands.
     if (run.boss === e) {
       run.boss = null;
@@ -6921,7 +6935,87 @@ const enemies = [];
 const enemyMeshPool = [];
 let enemyIdSeq = 0;
 const MAX_ENEMIES = 190, HARD_ENEMY_CAP = 240;
+const BOSS_CURSE_HP_MUL = 0.35, BOSS_CURSE_DMG_MUL = 0.18, BOSS_CURSE_LOOT_MUL = 0.25; // per persistent boss-curse stack, read at every boss spawn and boss kill
+const SWARM_PERIOD = 180, SWARM_DURATION = 30, SWARM_WARN_LEAD = 5, SWARM_BANNER_HOLD = 2.5;
+const SWARM_SPAWN_INTERVAL_MUL = 0.5, SWARM_MIN_SPAWN_INTERVAL = 0.2, SWARM_BATCH_BONUS = 2, SWARM_ELITE_BONUS = 0.04, SWARM_CAP_BONUS = 50;
 let pendingBoss = null, bossWarnT = 0, spawnTimer = 0.6;
+let runElapsedSeconds = 0, swarmActive = false;
+const swarm = { nextAt: SWARM_PERIOD, startedAt: -1, endsAt: -1, count: 0 };
+function bossCurseScale() {
+  const n = run.bossCurseCount | 0;
+  return { count: n, hpMul: 1 + BOSS_CURSE_HP_MUL * n, dmgMul: 1 + BOSS_CURSE_DMG_MUL * n, lootMul: 1 + BOSS_CURSE_LOOT_MUL * n };
+}
+function resetSwarmRun() {
+  runElapsedSeconds = 0; swarmActive = false;
+  swarm.nextAt = SWARM_PERIOD; swarm.startedAt = -1; swarm.endsAt = -1; swarm.count = 0;
+  uiCache.swarmBanner = null; uiCache.swarmIndicator = null;
+}
+function updateSwarm() {
+  if (!swarmActive && runElapsedSeconds >= swarm.nextAt) {
+    // Grid stays anchored to 180s multiples; pausing freezes runElapsedSeconds so the schedule never drifts.
+    swarm.startedAt = swarm.nextAt;
+    swarm.endsAt = swarm.startedAt + SWARM_DURATION;
+    swarm.nextAt = swarm.startedAt + SWARM_PERIOD;
+    swarm.count++;
+    swarmActive = true;
+  }
+  if (swarmActive && runElapsedSeconds >= swarm.endsAt) swarmActive = false;
+}
+function swarmRemaining() { return swarmActive ? Math.max(0, swarm.endsAt - runElapsedSeconds) : 0; }
+function swarmWarningVisible() {
+  return state === 'playing' && !player.dead && !swarmActive && runElapsedSeconds >= swarm.nextAt - SWARM_WARN_LEAD && runElapsedSeconds < swarm.nextAt;
+}
+function swarmBannerVisible() {
+  if (state !== 'playing' || player.dead) return false;
+  if (swarmActive) return runElapsedSeconds < swarm.startedAt + SWARM_BANNER_HOLD;
+  return swarmWarningVisible();
+}
+function swarmIndicatorVisible() { return state === 'playing' && !player.dead && swarmActive; }
+function updateSwarmUI(force = false) {
+  if (!el.swarmBanner || !el.swarmIndicator) return;
+  const showBanner = swarmBannerVisible();
+  const bannerText = showBanner ? t('swarm.incoming') : '';
+  const bannerKey = (showBanner ? '1' : '0') + '|' + bannerText;
+  if (force || uiCache.swarmBanner !== bannerKey) {
+    uiCache.swarmBanner = bannerKey;
+    el.swarmBanner.classList.toggle('hidden', !showBanner);
+    if (el.swarmBannerText) el.swarmBannerText.textContent = bannerText;
+  }
+  const showIndicator = swarmIndicatorVisible();
+  const secs = Math.max(1, Math.ceil(swarmRemaining()));
+  const indicatorText = showIndicator ? t('swarm.active', { s: secs }) : '';
+  const indicatorKey = (showIndicator ? '1' : '0') + '|' + indicatorText;
+  if (force || uiCache.swarmIndicator !== indicatorKey) {
+    uiCache.swarmIndicator = indicatorKey;
+    el.swarmIndicator.classList.toggle('hidden', !showIndicator);
+    if (el.swarmIndicatorText) el.swarmIndicatorText.textContent = indicatorText;
+  }
+}
+function spawnPacing(active = swarmActive) {
+  const t = run.time;
+  const baseInterval = Math.max(0.4, 1.08 - t * 0.0023);
+  const baseBatch = 1 + Math.floor(t / 70);
+  const baseElite = Math.min(0.085, 0.003 + t * 0.00027);
+  if (!active) return { interval: baseInterval, batch: baseBatch, eliteChance: baseElite };
+  return {
+    interval: Math.max(SWARM_MIN_SPAWN_INTERVAL, baseInterval * SWARM_SPAWN_INTERVAL_MUL),
+    batch: baseBatch + SWARM_BATCH_BONUS,
+    eliteChance: Math.min(0.18, baseElite + SWARM_ELITE_BONUS)
+  };
+}
+function swarmSnapshot() {
+  const pace = spawnPacing(swarmActive), base = spawnPacing(false);
+  return {
+    active: swarmActive, count: swarm.count, period: SWARM_PERIOD, duration: SWARM_DURATION, warnLead: SWARM_WARN_LEAD,
+    remaining: +swarmRemaining().toFixed(2), nextAt: +swarm.nextAt.toFixed(2), startsIn: swarmActive ? 0 : +Math.max(0, swarm.nextAt - runElapsedSeconds).toFixed(2),
+    warning: swarmWarningVisible(), bannerVisible: swarmBannerVisible(), bannerHidden: el.swarmBanner ? el.swarmBanner.classList.contains('hidden') : true, bannerText: el.swarmBannerText ? el.swarmBannerText.textContent : '',
+    indicatorVisible: swarmIndicatorVisible(), indicatorHidden: el.swarmIndicator ? el.swarmIndicator.classList.contains('hidden') : true, indicatorText: el.swarmIndicatorText ? el.swarmIndicatorText.textContent : '',
+    pacing: { interval: +pace.interval.toFixed(3), batch: pace.batch, eliteChance: +pace.eliteChance.toFixed(4) },
+    normalPacing: { interval: +base.interval.toFixed(3), batch: base.batch, eliteChance: +base.eliteChance.toFixed(4) },
+    capBonus: swarmActive ? SWARM_CAP_BONUS : 0,
+    maxEnemies: MAX_ENEMIES + (swarmActive ? SWARM_CAP_BONUS : 0), hardEnemyCap: HARD_ENEMY_CAP + (swarmActive ? SWARM_CAP_BONUS : 0)
+  };
+}
 
 function acquireEnemyMesh() {
   let m = enemyMeshPool.pop();
@@ -6939,8 +7033,9 @@ function recycleEnemyMesh(e) {
 function spawnEnemy(archId, x, z, opts = {}) {
   const a = ARCH[archId];
   const boss = !!opts.boss, elite = !!opts.elite && !boss;
-  if (!boss && enemies.length >= HARD_ENEMY_CAP) return null;
-  if (!boss && !elite && enemies.length >= MAX_ENEMIES) return null;
+  const swarmCap = swarmActive ? SWARM_CAP_BONUS : 0;
+  if (!boss && enemies.length >= HARD_ENEMY_CAP + swarmCap) return null;
+  if (!boss && !elite && enemies.length >= MAX_ENEMIES + swarmCap) return null;
   const mesh = acquireEnemyMesh(), mat = mesh.material;
   const t = run.time;
   const hpMul = 1 + t / 60 + Math.pow(t / 200, 2);
@@ -6951,8 +7046,9 @@ function spawnEnemy(archId, x, z, opts = {}) {
   const diff = stats.difficulty || 0;
   let hp, dmg, speed, radius;
   if (boss) {
-    hp = (430 + 70 * run.bossCount) * hpMul * (1 + 0.8 * diff);
-    dmg = 20 * (1 + t / 220) * (1 + 0.3 * diff);
+    const curse = bossCurseScale();
+    hp = (430 + 70 * run.bossCount) * hpMul * (1 + 0.8 * diff) * curse.hpMul;
+    dmg = 20 * (1 + t / 220) * (1 + 0.3 * diff) * curse.dmgMul;
     speed = 3.2 + Math.min(1.0, run.bossCount * 0.12);
     radius = 2.45;
   } else if (elite) {
@@ -7001,7 +7097,7 @@ function spawnPoint() {
 }
 function updateSpawner(dt) {
   const t = run.time;
-  // boss schedule — cursed shrine stacks ride into the next wave as extra bosses
+  // boss schedule — cursed shrine stacks persist all run: every Boss wave adds extra bosses and scaling
   const aliveBoss = enemies.some(e => e.boss && !e.dead);
   if (t >= run.nextBossAt && !aliveBoss && !pendingBoss) {
     const a = rand(TAU), dist = 19;
@@ -7019,7 +7115,7 @@ function updateSpawner(dt) {
     }
     if (pendingBoss.t <= 0) {
       const pb = pendingBoss; pendingBoss = null;
-      // Read stacks at spawn time so a curse grabbed during the warning still counts, then clear them.
+      // Read stacks at spawn time so a curse grabbed during the warning still counts; stacks persist all run.
       const extra = run.bossCurseCount | 0;
       const count = 1 + extra;
       pb.count = count;
@@ -7044,7 +7140,6 @@ function updateSpawner(dt) {
         addShake(0.65); punchFov(3.6);
       }
       if (spawned > 0) {
-        run.bossCurseCount = 0;
         updateCurseUI();
         updateWorldHud();
       }
@@ -7052,10 +7147,11 @@ function updateSpawner(dt) {
   }
   spawnTimer -= dt;
   if (spawnTimer > 0) return;
-  spawnTimer = Math.max(0.4, 1.08 - t * 0.0023);
-  const batch = 1 + Math.floor(t / 70);
-  const eliteChance = Math.min(0.085, 0.003 + t * 0.00027);
-  let room = MAX_ENEMIES - enemies.length;
+  const pace = spawnPacing();
+  spawnTimer = pace.interval;
+  const batch = pace.batch;
+  const eliteChance = pace.eliteChance;
+  let room = MAX_ENEMIES + (swarmActive ? SWARM_CAP_BONUS : 0) - enemies.length;
   for (let i = 0; i < batch && room > 0; i++) {
     const p = spawnPoint();
     const arch = pickArch(t);
@@ -7208,6 +7304,7 @@ const el = {
   buffBar: $('buff-bar'), itemBar: $('item-bar'), channel: $('channel'), channelLabel: $('channel-label'), channelFill: $('channel-fill'), channelPct: $('channel-pct'),
   chestPrompt: $('chest-prompt'), chestPromptText: $('chest-prompt-text'),
   cursePrompt: $('curse-prompt'), cursePromptText: $('curse-prompt-text'), curseCounter: $('curse-counter'), curseVal: $('curse-val'), curseFlash: $('curse-flash'),
+  swarmBanner: $('swarm-banner'), swarmBannerText: $('swarm-banner-text'), swarmIndicator: $('swarm-indicator'), swarmIndicatorText: $('swarm-indicator-text'),
   worldHud: $('world-hud'), worldRowShrines: $('world-row-shrines'), worldRowChests: $('world-row-chests'), worldRowCurse: $('world-row-curse'),
   worldShrinesLeft: $('world-shrines-left'), worldShrinesTotal: $('world-shrines-total'), worldChestsLeft: $('world-chests-left'), worldChestsTotal: $('world-chests-total'),
   worldCurseVal: $('world-curse-val'), worldCurseShrines: $('world-curse-shrines'),
@@ -7233,7 +7330,7 @@ const el = {
   setHint: $('set-hint'), hintVal: $('hint-val'), btnSettingsReset: $('btn-settings-reset'), btnSettingsClose: $('btn-settings-close'),
   setMinimap: $('set-minimap'), setMinimapOpacity: $('set-minimap-opacity'), minimapOpacityVal: $('minimap-opacity-val'), setLang: $('set-lang')
 };
-const uiCache = { kills: -1, wave: -1, timer: '', dash: -1, dashReady: null, bossName: '', bossHp: '', hintShown: null, heroHintId: '', lastShield: -1, itemBarSig: '', chestPromptKey: '', loadoutBadge: '', loadoutTipId: '', cursePromptKey: '', curseCount: -1 };
+const uiCache = { kills: -1, wave: -1, timer: '', dash: -1, dashReady: null, bossName: '', bossHp: '', hintShown: null, heroHintId: '', lastShield: -1, itemBarSig: '', chestPromptKey: '', loadoutBadge: '', loadoutTipId: '', cursePromptKey: '', curseCount: -1, swarmBanner: null, swarmIndicator: null };
 
 function updateXPUI() {
   el.xpFill.style.width = clamp(run.xp / run.xpNeed, 0, 1) * 100 + '%';
@@ -7874,7 +7971,7 @@ function showMenu() {
   updateFloorHint(true);
 }
 function pauseGame() {
-  if (state === 'shrine') closeShrineDraft(); // cancelled draft returns the shrine, then the pause panel opens
+  if (state === 'shrine') closeShrineDraft(); // closing a draft burns the shrine (single-use), then the pause panel opens
   if (state !== 'playing') return;
   state = 'paused'; keys.clear();
   syncMuteUI();
@@ -8139,7 +8236,6 @@ function updateBuffUI() {
 
 /* ---- Shrine draft: weighted 3-card boon roll ---- */
 const SHRINE_WEIGHTS = { common: 58, rare: 27, epic: 11, legendary: 4 };
-const SHRINE_RESPAWN = 80; // seconds before a claimed shrine relights
 const PREVIEW_FMT = {
   dmg: { stat: 'dmgMul', label: 'DAMAGE', fmt: v => '×' + v.toFixed(2) },
   atk: { stat: 'atkSpeedMul', label: 'ATTACK SPEED', fmt: v => '×' + v.toFixed(2) },
@@ -8260,8 +8356,7 @@ function closeShrineDraft() {
   el.screenShrine.classList.add('hidden');
   el.shrineCards.innerHTML = '';
   if (shrineDraft) {
-    // Cancelled before a pick (Esc / pause / restart): hand the shrine back so it can recharge.
-    if (!shrineDraft.claimed && shrineDraft.it) restoreShrine(shrineDraft.it);
+    // Single-use per run: closing a draft never restores or re-enables the shrine.
     shrineDraft = null;
   }
   if (state === 'shrine') { state = 'playing'; lastFrame = performance.now(); }
@@ -9127,23 +9222,6 @@ function cancelChannel() {
     el.channelPct.textContent = '0%';
   }
 }
-function restoreShrine(it) {
-  it.active = true; it.consumed = false; it.respawnT = 0;
-  const s = shrines[it.index];
-  const cs = window.__shrines && window.__shrines.crystals;
-  if (cs) { cs.setColorAt(it.index, _c.set(s.color)); cs.instanceColor.needsUpdate = true; }
-  if (s && s.light) s.light.intensity = 26;
-  placeGlowPair(it.pair, it.x, it.z, SHRINE_RADIUS, it.color);
-  updateWorldHud();
-}
-function reactivateShrine(it) {
-  restoreShrine(it);
-  // subtle glow-up cue when the cooldown ends
-  spawnRing(it.x, it.y + 0.25, it.z, { r0: 0.4, r1: SHRINE_RADIUS * 2.2, life: 0.7, color: it.color, op: 0.9 });
-  burst(it.x, it.y + 2.6, it.z, 14, [it.color, 0xffffff], 4.5, 0.2, 0.7, 6, 2.2);
-  spawnDamage(it.x, it.y + 4.9, it.z, t('popup.shrineAwakened'), 'cyan', 1.15);
-  Sfx.tone({ f: 420, f2: 840, type: 'sine', dur: 0.35, vol: 0.06 });
-}
 function fireInteractable(it) {
   if (!it || it.type !== 'shrine' || !it.active || it.consumed) return false;
   it.active = false;
@@ -9153,22 +9231,17 @@ function fireInteractable(it) {
   if (cs) { cs.setColorAt(it.index, _c.setHex(0x2c3444)); cs.instanceColor.needsUpdate = true; }
   if (s && s.light) s.light.intensity = 3.5; // dim, but leave a faint ember so the site reads as claimed
   it.pair.disc.visible = false; it.pair.edge.visible = false;
-  it.respawnT = SHRINE_RESPAWN;
+  it.respawnT = 0; // single-use per run: claimed shrines stay dark with no relight timer
   updateWorldHud();
   burst(it.x, it.y + 4.2, it.z, 22, [it.color, 0xffffff, 0xffe27a], 7.5, 0.24, 0.75, 8, 3.0);
   cancelChannel();
   openShrineDraft(it);
   return true;
 }
-function updateInteractables(dt, t) {
+function updateInteractables(dt, time) {
   if (state !== 'playing' || player.dead) { cancelChannel(); return; }
-  // claimed shrines relight on their own timer while the run is live
-  for (const it of shrineFx) {
-    if (it.active || it.respawnT <= 0) continue;
-    it.respawnT -= dt;
-    if (it.respawnT <= 0) reactivateShrine(it);
-  }
-  // Only shrines respond to proximity/channel; world chests open solely through openChest (E / HUD).
+  // Claimed shrines are single-use per run — no relight timer; only shrines respond to proximity/channel.
+  // World chests open solely through openChest (E / HUD).
   let best = null, bestD = Infinity;
   for (const it of shrineFx) {
     if (!it.active) continue;
@@ -9210,7 +9283,7 @@ function updateInteractables(dt, t) {
 
   // charge rings: outer pulse breathes, inner disc closes in as the channel fills
   chargeOuter.visible = true; chargeInner.visible = true;
-  const pulse = 1 + Math.sin(t * 7.5) * 0.035;
+  const pulse = 1 + Math.sin(time * 7.5) * 0.035;
   chargeOuter.scale.set(pulse, 1, pulse);
   chargeOuterMat.opacity = 0.55 + 0.4 * p;
   const k = Math.max(0.06, 1 - p * 0.86);
@@ -9795,14 +9868,15 @@ window.__kb = {
       boons: { ...boons }, stacks: { ...boonStacks }, echoStacks: { ...echoStacks },
       chips: Array.from(el.buffBar.querySelectorAll('.buff')).map(n => ({ name: (n.querySelector('.buff-name') || {}).textContent, tag: (n.querySelector('.buff-tag') || {}).textContent, stack: (n.querySelector('.buff-stack') || {}).textContent })),
       hpBarsOn,
-      boss: run.boss ? { name: run.boss.name, hp: Math.ceil(run.boss.hp), maxHp: Math.ceil(run.boss.maxHp), dead: run.boss.dead } : null,
+      boss: run.boss ? { name: run.boss.name, hp: Math.ceil(run.boss.hp), maxHp: Math.ceil(run.boss.maxHp), dmg: Math.round(run.boss.dmg), dead: run.boss.dead } : null,
       bossesAlive: enemies.filter(e => e.boss && !e.dead).length,
       bossCurseCount: run.bossCurseCount | 0,
+      bossCurse: bossCurseScale(),
       bossWave: { pending: !!pendingBoss, count: pendingBoss ? pendingBoss.count : 0, t: pendingBoss ? +pendingBoss.t.toFixed(3) : 0, nextAt: +run.nextBossAt.toFixed(2) },
       bossBar: { hidden: el.bossBar.classList.contains('hidden'), name: el.bossName.textContent, hp: el.bossHp.textContent, fill: el.bossFill.style.width },
       overlays: { hudHidden: el.hud.classList.contains('hidden'), menuHidden: el.screenMenu.classList.contains('hidden'), pauseHidden: el.screenPause.classList.contains('hidden'), statsHidden: el.screenStats.classList.contains('hidden'), overHidden: el.screenGameover.classList.contains('hidden'), settingsHidden: el.screenSettings.classList.contains('hidden'), chestHidden: el.screenChest.classList.contains('hidden'), shrineHidden: el.screenShrine.classList.contains('hidden'), levelupHidden: el.screenLevelup.classList.contains('hidden') },
       statsText: el.screenStats.innerText,
-      enemies: enemies.map(e => ({ id: e.id, arch: e.archId, elite: e.elite, boss: !!e.boss, dead: e.dead, hp: Math.round(e.hp), maxHp: Math.round(e.maxHp), x: +e.x.toFixed(1), z: +e.z.toFixed(1), frozenT: +(e.frozenT || 0).toFixed(2), venomStacks: e.venomStacks | 0, venomT: +(e.venomT || 0).toFixed(2) })),
+      enemies: enemies.map(e => ({ id: e.id, arch: e.archId, elite: e.elite, boss: !!e.boss, dead: e.dead, hp: Math.round(e.hp), maxHp: Math.round(e.maxHp), dmg: Math.round(e.dmg), speed: +e.speed.toFixed(2), radius: e.radius, xpValue: e.xpValue, x: +e.x.toFixed(1), z: +e.z.toFixed(1), frozenT: +(e.frozenT || 0).toFixed(2), venomStacks: e.venomStacks | 0, venomT: +(e.venomT || 0).toFixed(2) })),
       trackSize: hpTrack.size,
       channel: { target: channelTarget ? channelTarget.type + ':' + channelTarget.index : null, anchor: channelAnchor ? channelAnchor.type + ':' + channelAnchor.index : null, t: +channelT.toFixed(2) },
       shrines: shrineFx.map(s => ({ i: s.index, x: s.x, z: s.z, active: s.active, consumed: s.consumed === true, eBound: s.eBound === true, respawnT: +s.respawnT.toFixed(1) })),
@@ -9819,7 +9893,7 @@ window.__kb = {
       chestPrompt: chestPromptSnapshot(),
       itemBar: { count: el.itemBar ? el.itemBar.children.length : 0, html: el.itemBar ? el.itemBar.innerHTML : '', ids: el.itemBar ? Array.from(el.itemBar.children).map(n => n.getAttribute('data-id')) : [] },
       loadout: loadoutSnapshot(),
-      gold: run.gold, goldFrac: +(run.goldFrac || 0).toFixed(4), time: run.time, xp: run.xp, level: run.level, pendingLevelUps: run.pendingLevelUps
+      gold: run.gold, goldFrac: +(run.goldFrac || 0).toFixed(4), time: run.time, runElapsedSeconds: +runElapsedSeconds.toFixed(3), swarm: swarmSnapshot(), xp: run.xp, level: run.level, pendingLevelUps: run.pendingLevelUps
     };
   },
   teleport(x, z) { player.x = x; player.z = z; player.groundY = heightAt(x, z); player.vx = 0; player.vz = 0; },
@@ -9849,12 +9923,12 @@ window.__kb = {
   shrineCard(id) { const def = SHRINE_BOONS.find(b => b.id === id); if (!def) return null; applyShrineCard(def); return { boons: { ...boons }, stacks: { ...boonStacks }, echo: { ...echoStacks } }; },
   preview(id) { const def = SHRINE_BOONS.find(b => b.id === id); return def ? { lines: previewLines(def), room: cardHasRoom(def), stack: shrineStackText(def) } : null; },
   roll() { return rollShrineChoices().map(c => ({ id: c.id, rarity: c.rarity })); },
-  spawn(arch = 'goblin', kind = '', dx = 0, dz = -4) { const e = spawnEnemy(arch, player.x + dx, player.z + dz, { elite: kind === 'elite', boss: kind === 'boss' }); return e ? { id: e.id, hp: Math.round(e.hp), maxHp: Math.round(e.maxHp), elite: e.elite, boss: !!e.boss } : null; },
+  spawn(arch = 'goblin', kind = '', dx = 0, dz = -4) { const e = spawnEnemy(arch, player.x + dx, player.z + dz, { elite: kind === 'elite', boss: kind === 'boss' }); return e ? { id: e.id, hp: Math.round(e.hp), maxHp: Math.round(e.maxHp), dmg: Math.round(e.dmg), elite: e.elite, boss: !!e.boss } : null; },
   hit(n = 10, bossToo = false) { let c = 0; for (const e of enemies) { if (e.dead) continue; if (e.boss && !bossToo) continue; damageEnemy(e, n, { silent: true, crit: false }); c++; } return c; },
   hitBoss(n = 10) { if (run.boss) damageEnemy(run.boss, n, { silent: true, crit: false }); return run.boss ? Math.round(run.boss.hp) : null; },
   killAll() { const n = enemies.length; for (const e of enemies) killEnemy(e); return n; },
   killBoss() { if (run.boss) killEnemy(run.boss); },
-  bossSpawn() { const e = spawnEnemy(run.bossCount % 2 === 0 ? 'golem' : 'wraith', player.x, player.z - 6, { boss: true }); return e ? { id: e.id, name: e.name, hp: Math.round(e.hp), maxHp: Math.round(e.maxHp) } : null; },
+  bossSpawn() { const e = spawnEnemy(run.bossCount % 2 === 0 ? 'golem' : 'wraith', player.x, player.z - 6, { boss: true }); return e ? { id: e.id, name: e.name, hp: Math.round(e.hp), maxHp: Math.round(e.maxHp), dmg: Math.round(e.dmg) } : null; },
   clearBars() { clearEnemyBars(); },
   track() { return Array.from(hpTrack.entries()).map(([id, b]) => ({ id, elite: b.elite, h: b.h, w: +b.w.toFixed(1), col: b.col, pct: +b.pct.toFixed(2), alive: b.alive })); },
   hitOne(id, n) { const e = enemies.find(x => x.id === id); if (e) damageEnemy(e, n, { crit: false }); return !!e; },
@@ -9920,7 +9994,10 @@ window.__kb = {
   zones() { return { waves: waves.length, clouds: clouds.length, wells: wells.length }; },
   vfx() { return vfxSummary(); },
   spawnSupply() { const sp = spawnSupplyChestNear(); return sp ? sp.index : -1; },
-  setRespawn(t) { for (const it of shrineFx) if (!it.active) it.respawnT = t; },
+  // Debug hook kept for single-use regression: arms respawnT on claimed shrines; nothing may relight from it.
+  setRespawn(t) { let n = 0; for (const it of shrineFx) if (!it.active) { it.respawnT = Number(t) || 0; n++; } return n; },
+  setRunElapsed(v) { runElapsedSeconds = Math.max(0, Number(v) || 0); updateSwarm(); updateSwarmUI(true); return +runElapsedSeconds.toFixed(3); },
+  setBossCurse(n) { run.bossCurseCount = Math.max(0, n | 0); updateCurseUI(); updateWorldHud(); return run.bossCurseCount; },
   triggerBossWave() { if (state !== 'playing') return false; run.nextBossAt = run.time; return true; },
   // Test hooks: reposition one cursed shrine / supply cache / chest to exercise overlapping E rings.
   moveChest(i, x, z) { const ch = chests[i]; if (!ch) return false; placeChest(ch, x, z); updateChestPrompt(); updateWorldHud(); return true; },
@@ -9967,6 +10044,7 @@ function startGame() {
   run.time = 0; run.kills = 0; run.gold = 0; run.goldFrac = 0; run.level = 1; run.xp = 0; run.xpNeed = 12;
   run.pendingLevelUps = 0; run.wave = 1; run.boss = null; run.bossCount = 0; run.bossCurseCount = 0; run.nextBossAt = 68; run.cardChoices = null;
   uiCache.kills = -1; uiCache.wave = -1; uiCache.timer = ''; uiCache.dash = -1; uiCache.dashReady = null; uiCache.bossName = '';
+  resetSwarmRun();
   hitstop = 0; shakeAmt = 0; fovKick = 0; xpChain = 0; xpChainTimer = 0;
 
   // player fresh from the drawer — signature weapon + passives come from the chosen character
@@ -10023,6 +10101,7 @@ function startGame() {
   lastFrame = performance.now();
   updateChestButtonUI();
   updatePoolUI();
+  updateSwarmUI(true);
   updateFloorHint(true);
   resetPineFade();
   updateBlobs(0);
@@ -10142,6 +10221,8 @@ function frame(now) {
   updateCursePrompt();
 
   if (state === 'playing') {
+    runElapsedSeconds += rawDt; // paused/modals/game-over skip this branch, so the swarm clock freezes with them
+    updateSwarm();
     let simDt = rawDt;
     if (hitstop > 0) { hitstop = Math.max(0, hitstop - rawDt); simDt = 0; }
     if (simDt > 0) {
@@ -10164,6 +10245,7 @@ function frame(now) {
     }
     if (state === 'playing') { updateTimerUI(); updateBossBar(); updateDashUI(); }
   }
+  updateSwarmUI();
 
   // VFX run in the world even when the run is over or the menu is up
   if (state !== 'paused' && state !== 'levelup' && state !== 'shrine' && state !== 'stats' && state !== 'chest') {
